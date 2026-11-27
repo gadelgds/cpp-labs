@@ -1418,8 +1418,7 @@
           <div class="qa-q-text">Маленький файл (10 байт) сохранен в NTFS как резидентный. Будет ли при его чтении через ReadFile с флагом OVERLAPPED происходить реальная асинхронная задержка ввода-вывода?</div>
         </div>
         <div class="qa-ans-box">
-          <div class="callout-success"><strong>Ответ:</strong> НЕТ, реальной задержки ввода-вывода не будет!</div>
-          <p>Файлы до ~700 байт в NTFS хранятся прямо внутри 1024-байтной записи MFT как резидентный атрибут <code>$DATA</code>. Запись MFT уже находится в оперативной памяти (в кэше ядра). Функция <code>ReadFile</code> мгновенно копирует 10 байт из памяти в буфер и синхронно возвращает <code>TRUE</code>.</p>
+          <div class="callout-success"><strong>Ответ:</strong> Задержка возможна.</div><p>Если запись находится в кэше, чтение может завершиться быстро. Если её нет в кэше, может понадобиться ввод-вывод. Операция OVERLAPPED может завершиться сразу или позже; результат нужно проверить.</p>
         </div>
       </div>
 
@@ -1432,7 +1431,7 @@
           <p>Прямой путь <code>C:\$MFT</code> защищен файловой системой (<code>ERROR_ACCESS_DENIED</code>).</p>
           <ul>
             <li><strong>Raw Volume Access:</strong> Открыть физический том с правами Администратора: <code>CreateFileW(L"\\\\.\\C:", ...)</code> и читать записи через <code>DeviceIoControl(FSCTL_GET_NTFS_FILE_RECORD)</code>.</li>
-            <li><strong>USN Journal:</strong> Чтение записей через API журнала изменений <code>FSCTL_READ_USN_JOURNAL</code>.</li>
+            <li><strong>USN Journal:</strong> Чтение журнала изменений через <code>FSCTL_READ_USN_JOURNAL</code>; это не чтение сырых записей MFT.</li>
             <li><strong>Теневые копии (VSS):</strong> Чтение напрямую из Volume Shadow Copy.</li>
           </ul>
         </div>
@@ -4020,8 +4019,7 @@ sizeof(INT_PTR):   8 байт (64 бит)</pre>
           <div class="qa-q-text">Маленький файл (10 байт) хранится в NTFS как резидентный. Программа читает его через ReadFile с флагом OVERLAPPED. Будет ли реальная асинхронная задержка ввода-вывода?</div>
         </div>
         <div class="qa-ans-box">
-          <div class="callout-success"><strong>Ответ:</strong> НЕТ. Реальной задержки ввода-вывода не будет!</div>
-          <p>Файлы до ~700 байт в NTFS хранятся внутри 1024-байтной записи MFT. Они хранятся как резидентный атрибут <code>$DATA</code>. Запись MFT уже находится в памяти (в кэше ядра). Функция <code>ReadFile</code> мгновенно копирует 10 байт из памяти в буфер. Функция синхронно возвращает <code>TRUE</code>.</p>
+          <div class="callout-success"><strong>Ответ:</strong> Задержка возможна.</div><p>Запись может быть в кэше или отсутствовать в нём. Чтение может завершиться сразу или позже. Проверьте результат операции.</p>
         </div>
       </div>
 
@@ -4034,7 +4032,7 @@ sizeof(INT_PTR):   8 байт (64 бит)</pre>
           <p>Файловая система защищает прямой путь <code>C:\$MFT</code>. Она возвращает <code>ERROR_ACCESS_DENIED</code>.</p>
           <ul>
             <li><strong>Raw Volume Access:</strong> Программа открывает физический том с правами администратора: <code>CreateFileW(L"\\\\.\\C:", ...)</code>. Программа читает записи через <code>DeviceIoControl(FSCTL_GET_NTFS_FILE_RECORD)</code>.</li>
-            <li><strong>USN Journal:</strong> Программа читает записи через API журнала изменений <code>FSCTL_READ_USN_JOURNAL</code>.</li>
+            <li><strong>USN Journal:</strong> Программа читает журнал изменений через <code>FSCTL_READ_USN_JOURNAL</code>. Это не сырые записи MFT.</li>
             <li><strong>Теневые копии (VSS):</strong> Программа читает напрямую из Volume Shadow Copy.</li>
           </ul>
         </div>

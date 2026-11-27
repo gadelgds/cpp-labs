@@ -6,7 +6,6 @@
 #include <random>
 
 const DWORD FILE_SIZE_10MB = 10 * 1024 * 1024; // 10 МБ
-const DWORD SECTOR_SIZE = 4096;                // 4 КБ (размер сектора диска)
 
 // Создание тестового файла на 10 МБ со случайными символами
 bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
@@ -22,7 +21,10 @@ bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
     while (writtenTotal < sizeBytes) {
         DWORD toWrite = min(chunkSize, sizeBytes - writtenTotal);
         DWORD written = 0;
-        WriteFile(hFile, buffer.data(), toWrite, &written, NULL);
+        if (!WriteFile(hFile, buffer.data(), toWrite, &written, NULL) || written == 0) {
+            CloseHandle(hFile);
+            return false;
+        }
         writtenTotal += written;
     }
     CloseHandle(hFile);
@@ -42,7 +44,8 @@ double BenchmarkReading(const wchar_t* path, DWORD flags, void* buffer, DWORD re
     DWORD totalRead = 0;
     while (totalRead < FILE_SIZE_10MB) {
         if (!ReadFile(hFile, buffer, readChunkSize, &bytesRead, NULL) || bytesRead == 0) {
-            break;
+            CloseHandle(hFile);
+            return -1.0;
         }
         totalRead += bytesRead;
     }
@@ -63,38 +66,59 @@ int main() {
     std::wcout << L"=== ПРАКТИКА №1: НЕБУФЕРИЗИРОВАННЫЙ ВВОД-ВЫВОД (NO_BUFFERING) ===" << std::endl;
 
     std::wcout << L"1. Создание тестового файла 10 МБ со случайными данными..." << std::endl;
-    GenerateRandomFile(testFile, FILE_SIZE_10MB);
+    if (!GenerateRandomFile(testFile, FILE_SIZE_10MB)) {
+        std::wcout << L"Не удалось создать тестовый файл." << std::endl;
+        return 1;
+    }
+    wchar_t fullPath[MAX_PATH] = {}, volumeRoot[MAX_PATH] = {};
+    DWORD sectorsPerCluster = 0, sectorSize = 0, freeClusters = 0, totalClusters = 0;
+    DWORD pathLength = GetFullPathNameW(testFile, MAX_PATH, fullPath, nullptr);
+    if (!pathLength || pathLength >= MAX_PATH || !GetVolumePathNameW(fullPath, volumeRoot, MAX_PATH) ||
+        !GetDiskFreeSpaceW(volumeRoot, &sectorsPerCluster, &sectorSize, &freeClusters, &totalClusters) || !sectorSize) {
+        std::wcout << L"Не удалось определить размер логического сектора." << std::endl;
+        return 1;
+    }
+    std::wcout << L"Логический сектор тома: " << sectorSize << L" байт." << std::endl;
 
     // 2. Демонстрация ошибки ERROR_INVALID_PARAMETER (код 87)
     std::wcout << L"\n2. Попытка чтения в невыровненный буфер (char unalignedBuf[1000])..." << std::endl;
-    HANDLE hDirect = CreateFileW(testFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 
+    HANDLE hDirect = CreateFileW(testFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                  FILE_FLAG_NO_BUFFERING, NULL);
 
     if (hDirect != INVALID_HANDLE_VALUE) {
-        char unalignedBuf[1000]; // Не выровнен по границе 4096 байт, размер не кратен 4096
+        char unalignedBuf[1000]; // Адрес может не быть выровнен, длина не кратна типичным секторам.
         DWORD bytesRead = 0;
         BOOL result = ReadFile(hDirect, unalignedBuf, sizeof(unalignedBuf), &bytesRead, NULL);
         if (!result) {
             DWORD err = GetLastError();
             std::wcout << L"   [ОШИБКА ПОЛУЧЕНА]: ReadFile вернул FALSE, GetLastError() = " << err << std::endl;
             if (err == ERROR_INVALID_PARAMETER) {
-                std::wcout << L"   -> Код 87 (ERROR_INVALID_PARAMETER): буфер не выровнен по границе сектора (4096 байт)!" << std::endl;
+                std::wcout << L"   -> Код 87: размер 1000 или адрес буфера не удовлетворяет требованиям выравнивания." << std::endl;
             }
         }
         CloseHandle(hDirect);
     }
 
-    // 3. Исправление ошибки: выделение памяти через VirtualAlloc (выравнивание по 4096 байт)
+    // 3. Буфер VirtualAlloc выравнивается по размеру страницы.
     std::wcout << L"\n3. Выделение выровненного буфера через VirtualAlloc (64 КБ)..." << std::endl;
     const DWORD alignedChunkSize = 64 * 1024; // 64 КБ (кратно 4096)
+    if (alignedChunkSize % sectorSize != 0 || FILE_SIZE_10MB % sectorSize != 0) {
+        std::wcout << L"Размер блока или файла не кратен логическому сектору." << std::endl;
+        return 1;
+    }
     void* alignedBuffer = VirtualAlloc(NULL, alignedChunkSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
 
     if (!alignedBuffer) {
         std::wcout << L"Ошибка VirtualAlloc!" << std::endl;
         return 1;
     }
-    std::wcout << L"   Адрес выровненного буфера: " << alignedBuffer 
-               << L" (Адрес % 4096 == " << ((UINT_PTR)alignedBuffer % SECTOR_SIZE) << L")" << std::endl;
+    std::wcout << L"   Адрес буфера: " << alignedBuffer
+               << L" (остаток по логическому сектору: " << ((UINT_PTR)alignedBuffer % sectorSize) << L")" << std::endl;
+    if ((UINT_PTR)alignedBuffer % sectorSize != 0) {
+        std::wcout << L"Буфер не выровнен по логическому сектору этого тома." << std::endl;
+        VirtualFree(alignedBuffer, 0, MEM_RELEASE);
+        return 1;
+    }
 
     // 4. Сравнение скорости чтения с кэшированием и без кэширования
     std::wcout << L"\n4. Сравнение производительности чтения 10 МБ (QueryPerformanceCounter):" << std::endl;
@@ -106,9 +130,10 @@ int main() {
     // Тест Б: Небуферизированный ввод-вывод (FILE_FLAG_NO_BUFFERING)
     double timeDirect = BenchmarkReading(testFile, FILE_FLAG_NO_BUFFERING, alignedBuffer, alignedChunkSize);
     std::wcout << L"   Б) Прямое чтение (без промежуточного кэша): " << timeDirect << L" мс" << std::endl;
+    std::wcout << L"Кэшированный тест выполнялся первым; время зависит от кэша. -1 означает ошибку чтения." << std::endl;
 
     // Освобождение памяти
     VirtualFree(alignedBuffer, 0, MEM_RELEASE);
 
-    return 0;
+    return timeCached < 0 || timeDirect < 0 ? 1 : 0;
 }

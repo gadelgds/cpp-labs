@@ -1,10 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Лабораторная работа №8 — Программы</title>
-  <style>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лабораторная №8 — программы</title><style>
     :root {
       --bg-page: #f8fafc;
       --bg-card: #ffffff;
@@ -59,43 +54,10 @@
     .callout-warn { background: var(--accent-amber-bg); border-left: 3px solid var(--accent-amber); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #92400e; }
     .callout-success { background: var(--accent-green-bg); border-left: 3px solid var(--accent-green); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #065f46; }
     footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
-  </style>
-</head>
-<body>
 
-  <header>
-    <div class="header-content">
-      <span class="badge-sub">Лабораторная работа №8</span>
-      <h1>Программы: потоки, CRT и перехват через RIP</h1>
-      <div class="nav-scroll">
-        <a href="#task1" class="nav-chip">1. CreateThread / _beginthreadex</a>
-        <a href="#task2" class="nav-chip">2. CREATE_SUSPENDED + хук</a>
-        <a href="explanations.html" class="nav-chip">Разбор и теория →</a>
-      </div>
-    </div>
-  </header>
-
-  <main>
-
-    <div class="callout-warn">Честная оговорка: в песочнице, где готовилась эта лаба, нет компилятора Windows, поэтому программы не компилировались и не запускались здесь. Ожидаемый вывод ниже выведен из логики кода. Прогон — на домашнем ПК с Windows.</div>
-
-    <!-- Задача 1 -->
-    <div id="task1" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задание 1: 10 000 краткоживущих потоков — CreateThread против _beginthreadex</div>
-        <span class="task-path">task1_createthread_vs_beginthreadex.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-toggle">
-          <button class="toggle-btn active" onclick="toggleCode(this, 'with')">С комментариями</button>
-          <button class="toggle-btn" onclick="toggleCode(this, 'clean')">Без комментариев</button>
-        </div>
-        <div class="code-container">
-          <div class="code-top-bar">
-            <span>task1_createthread_vs_beginthreadex.cpp</span>
-            <button class="copy-btn" onclick="copyCode(this)">Скопировать</button>
-          </div>
-          <pre class="code-with"><code>// Лабораторная работа №8, задание 1.
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
+[hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №8 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">Задание 2</a></nav></div></header><main><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: CreateThread и _beginthreadex</h2><span class="task-path">task1_createthread_vs_beginthreadex.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_createthread_vs_beginthreadex.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №8, задание 1.
 // Краткоживущие потоки: CreateThread против _beginthreadex.
 // Сборка MSVC:  cl /EHsc task1_createthread_vs_beginthreadex.cpp psapi.lib
 // Сборка MinGW: g++ -o task1.exe task1_createthread_vs_beginthreadex.cpp -lpsapi
@@ -108,6 +70,7 @@
 #include &lt;psapi.h&gt;     // GetProcessMemoryInfo
 #include &lt;iostream&gt;
 #include &lt;cstring&gt;     // strtok, strcpy
+#include &lt;cerrno&gt;
 
 // Сколько потоков создать всего.
 const int THREAD_COUNT = 10000;
@@ -119,7 +82,7 @@ const int STRTOK_CALLS = 100;
 const char* TEST_STRING = &quot;один,два,три;четыре пять:шесть&quot;;
 
 // Функция потока: многократно разбирает копию тестовой строки.
-DWORD WINAPI WorkerThread(LPVOID /* param */)
+void RunWork()
 {
     char buffer[128];
     for (int i = 0; i &lt; STRTOK_CALLS; ++i) {
@@ -133,12 +96,13 @@ DWORD WINAPI WorkerThread(LPVOID /* param */)
             token = strtok(nullptr, &quot;,;: &quot;);
         }
     }
-    return 0;
 }
 
+DWORD WINAPI WorkerThread(LPVOID) { RunWork(); return 0; }
+unsigned __stdcall CrtWorkerThread(void*) { RunWork(); return 0; }
+
 // Печатает текущее потребление памяти процесса.
-// PrivateUsage — память, занятая только этим процессом (то, что
-// видно в диспетчере задач как Private Bytes в столбце &quot;Память&quot;).
+// PrivateUsage — частный committed-объём процесса (Private Bytes).
 // WorkingSetSize — память, реально находящаяся в ОЗУ сейчас.
 void PrintMemory(const char* label)
 {
@@ -176,23 +140,20 @@ int main(int argc, char* argv[])
         HANDLE hThread = nullptr;
 
         if (useBeginThreadEx) {
-            // _beginthreadex: поток с инициализацией CRT.
-            // Сигнатура WorkerThread приводится к типу _beginthreadex.
+            // Отдельная функция с точной сигнатурой, требуемой _beginthreadex.
             uintptr_t h = _beginthreadex(
-                nullptr, 0,
-                reinterpret_cast&lt;unsigned (__stdcall*)(void*)&gt;(WorkerThread),
-                nullptr, 0, nullptr);
+                nullptr, 0, CrtWorkerThread, nullptr, 0, nullptr);
             hThread = reinterpret_cast&lt;HANDLE&gt;(h);
         }
         else {
-            // CreateThread: «голый» поток Windows без CRT-состояния.
+            // CreateThread: нативное создание потока Windows.
             hThread = CreateThread(
                 nullptr, 0, WorkerThread, nullptr, 0, nullptr);
         }
 
         if (hThread == nullptr) {
-            std::cout &lt;&lt; &quot;Ошибка создания потока №&quot; &lt;&lt; i
-                      &lt;&lt; &quot;, код &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            std::cout &lt;&lt; &quot;Ошибка создания потока №&quot; &lt;&lt; i &lt;&lt; &quot;, код &quot;
+                      &lt;&lt; (useBeginThreadEx ? static_cast&lt;unsigned long&gt;(errno) : GetLastError()) &lt;&lt; std::endl;
             return 1;
         }
 
@@ -210,28 +171,41 @@ int main(int argc, char* argv[])
     std::cout &lt;&lt; &quot;Создано потоков всего: &quot; &lt;&lt; THREAD_COUNT &lt;&lt; std::endl;
     PrintMemory(&quot;Финиш:  &quot;);
     std::cout &lt;&lt; &quot;Сравните PrivateUsage на старте и на финише.&quot; &lt;&lt; std::endl;
-    std::cout &lt;&lt; &quot;С CreateThread PrivateUsage заметно растёт, &quot;
-              &lt;&lt; &quot;с _beginthreadex — почти не меняется.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Сравните измерения двух отдельных запусков. Результат зависит от CRT и системы; &quot;
+              &lt;&lt; &quot;рост PrivateUsage сам по себе не доказывает утечку.&quot; &lt;&lt; std::endl;
 
     return 0;
 }
-</code></pre>
-          <pre class="code-clean" style="display:none"><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>
+
+
+
+
+
+
+
+#include &lt;windows.h&gt;
 #include &lt;process.h&gt;
 #include &lt;psapi.h&gt;
 #include &lt;iostream&gt;
 #include &lt;cstring&gt;
+#include &lt;cerrno&gt;
+
 
 const int THREAD_COUNT = 10000;
 
 const int STRTOK_CALLS = 100;
 
+
+
 const char* TEST_STRING = &quot;один,два,три;четыре пять:шесть&quot;;
 
-DWORD WINAPI WorkerThread(LPVOID )
+
+void RunWork()
 {
     char buffer[128];
     for (int i = 0; i &lt; STRTOK_CALLS; ++i) {
+
 
         strcpy(buffer, TEST_STRING);
 
@@ -241,8 +215,13 @@ DWORD WINAPI WorkerThread(LPVOID )
             token = strtok(nullptr, &quot;,;: &quot;);
         }
     }
-    return 0;
 }
+
+DWORD WINAPI WorkerThread(LPVOID) { RunWork(); return 0; }
+unsigned __stdcall CrtWorkerThread(void*) { RunWork(); return 0; }
+
+
+
 
 void PrintMemory(const char* label)
 {
@@ -266,6 +245,7 @@ int main(int argc, char* argv[])
     system(&quot;chcp 65001 &gt; nul&quot;);
 #endif
 
+
     bool useBeginThreadEx = (argc &gt; 1 &amp;&amp; strcmp(argv[1], &quot;begin&quot;) == 0);
 
     std::cout &lt;&lt; &quot;=== ЗАДАНИЕ 1: CreateThread против _beginthreadex ===&quot; &lt;&lt; std::endl;
@@ -281,9 +261,7 @@ int main(int argc, char* argv[])
         if (useBeginThreadEx) {
 
             uintptr_t h = _beginthreadex(
-                nullptr, 0,
-                reinterpret_cast&lt;unsigned (__stdcall*)(void*)&gt;(WorkerThread),
-                nullptr, 0, nullptr);
+                nullptr, 0, CrtWorkerThread, nullptr, 0, nullptr);
             hThread = reinterpret_cast&lt;HANDLE&gt;(h);
         }
         else {
@@ -293,13 +271,15 @@ int main(int argc, char* argv[])
         }
 
         if (hThread == nullptr) {
-            std::cout &lt;&lt; &quot;Ошибка создания потока №&quot; &lt;&lt; i
-                      &lt;&lt; &quot;, код &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            std::cout &lt;&lt; &quot;Ошибка создания потока №&quot; &lt;&lt; i &lt;&lt; &quot;, код &quot;
+                      &lt;&lt; (useBeginThreadEx ? static_cast&lt;unsigned long&gt;(errno) : GetLastError()) &lt;&lt; std::endl;
             return 1;
         }
 
+
         WaitForSingleObject(hThread, INFINITE);
         CloseHandle(hThread);
+
 
         if ((i + 1) % 1000 == 0) {
             std::cout &lt;&lt; &quot;Создано потоков: &quot; &lt;&lt; (i + 1) &lt;&lt; &quot;  &quot;;
@@ -310,45 +290,12 @@ int main(int argc, char* argv[])
     std::cout &lt;&lt; &quot;Создано потоков всего: &quot; &lt;&lt; THREAD_COUNT &lt;&lt; std::endl;
     PrintMemory(&quot;Финиш:  &quot;);
     std::cout &lt;&lt; &quot;Сравните PrivateUsage на старте и на финише.&quot; &lt;&lt; std::endl;
-    std::cout &lt;&lt; &quot;С CreateThread PrivateUsage заметно растёт, &quot;
-              &lt;&lt; &quot;с _beginthreadex — почти не меняется.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Сравните измерения двух отдельных запусков. Результат зависит от CRT и системы; &quot;
+              &lt;&lt; &quot;рост PrivateUsage сам по себе не доказывает утечку.&quot; &lt;&lt; std::endl;
 
     return 0;
 }
-</code></pre>
-        </div>
-
-        <div class="run-box">
-          <span class="run-title">Как запустить</span>
-          <ol>
-            <li>Скомпилировать. MSVC (Developer Command Prompt): <code>cl /EHsc task1_createthread_vs_beginthreadex.cpp psapi.lib</code> — получится <code>task1_createthread_vs_beginthreadex.exe</code>. MinGW: <code>g++ -o task1.exe task1_createthread_vs_beginthreadex.cpp -lpsapi</code>.</li>
-            <li>Запустить вариант CreateThread: <code>task1.exe</code> или <code>task1.exe create</code>.</li>
-            <li>Запустить вариант _beginthreadex: <code>task1.exe begin</code>.</li>
-            <li>Как смотреть Private Bytes в диспетчере задач: Ctrl+Shift+Esc → вкладка «Подробности» → правый клик по заголовкам столбцов → «Выбрать столбцы» → включить «Память (активный частный рабочий набор)» / «Выделенная память» (Private Bytes зависит от версии Windows) → найти процесс <code>task1.exe</code> и следить за столбцом во время работы программы. Столбец «Память» по умолчанию показывает рабочий набор (Working Set), а не Private Bytes — для задания нужен именно частный набор.</li>
-            <li>Программа и сама печатает память: строки «Старт», каждые 1000 потоков и «Финиш» — WorkingSet и PrivateUsage в килобайтах.</li>
-          </ol>
-          <div class="callout-success">Ожидаемый вывод (вариант CreateThread): «Вариант: CreateThread» → «Старт: WorkingSet: … PrivateUsage: …» → каждые 1000 потоков PrivateUsage заметно растёт (на тысячи килобайт к концу) → «Создано потоков всего: 10000» → «Финиш: PrivateUsage» заметно больше стартового. Вариант _beginthreadex: те же строки, но PrivateUsage почти не меняется от старта к финишу. Точные числа зависят от ПК.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Задача 2 -->
-    <div id="task2" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задание 2: Приостановленный поток и перехват через RIP</div>
-        <span class="task-path">task2_suspended_hook.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-toggle">
-          <button class="toggle-btn active" onclick="toggleCode(this, 'with')">С комментариями</button>
-          <button class="toggle-btn" onclick="toggleCode(this, 'clean')">Без комментариев</button>
-        </div>
-        <div class="code-container">
-          <div class="code-top-bar">
-            <span>task2_suspended_hook.cpp</span>
-            <button class="copy-btn" onclick="copyCode(this)">Скопировать</button>
-          </div>
-          <pre class="code-with"><code>// Лабораторная работа №8, задание 2.
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task1_createthread_vs_beginthreadex.cpp /Fe:task1.exe psapi.lib</code></p><p>MinGW-w64: <code>g++ -std=c++17 task1_createthread_vs_beginthreadex.cpp -o task1.exe -lpsapi</code></p><p>Соберите с psapi.lib. Запустите task1.exe create и task1.exe begin по отдельности.</p></div></div></section><section class="task-card" id="task2"><div class="task-header"><h2 class="task-title">Задание 2: Контекст приостановленного потока</h2><span class="task-path">task2_suspended_hook.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_suspended_hook.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №8, задание 2.
 // Приостановленный поток (CREATE_SUSPENDED) и перехват через RIP.
 // Сборка MSVC:  cl /EHsc task2_suspended_hook.cpp
 // Сборка MinGW: g++ -o task2.exe task2_suspended_hook.cpp
@@ -358,13 +305,15 @@ int main(int argc, char* argv[])
 #include &lt;iostream&gt;
 
 // Номер Фибоначчи для расчёта. Fib(40) рекурсивно —
-// около 100 миллионов вызовов, это занимает несколько секунд:
+// сотни миллионов рекурсивных вызовов; длительность зависит от сборки:
 // расчёт достаточно тяжёлый, чтобы поток был «настоящей работой»,
 // а не мгновенным действием.
 const int FIB_N = 40;
 
 // Сюда хук запишет результат расчёта.
 long long g_result = -1;
+volatile LONG g_hookEntered = 0;
+volatile LONG g_originalEntered = 0;
 
 // Рекурсивное вычисление чисел Фибоначчи.
 // Медленно, но наглядно: каждый вызов порождает два новых.
@@ -379,6 +328,7 @@ long long FibRecursive(int n)
 // её сообщение на экране не появится. Это и есть доказательство.
 DWORD WINAPI FibThread(LPVOID /* param */)
 {
+    InterlockedExchange(&amp;g_originalEntered, 1);
     std::cout &lt;&lt; &quot;ОРИГИНАЛ: поток стартовал со своей функции FibThread.&quot;
               &lt;&lt; std::endl;
     g_result = FibRecursive(FIB_N);
@@ -392,6 +342,7 @@ DWORD WINAPI FibThread(LPVOID /* param */)
 // Получает тот же параметр, что и оригинальная функция потока.
 DWORD WINAPI HookThread(LPVOID /* param */)
 {
+    InterlockedExchange(&amp;g_hookEntered, 1);
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: поток стартовал с хука HookThread, &quot;
               &lt;&lt; &quot;а не с FibThread!&quot; &lt;&lt; std::endl;
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: выполняю расчёт Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;)...&quot;
@@ -399,7 +350,9 @@ DWORD WINAPI HookThread(LPVOID /* param */)
     g_result = FibRecursive(FIB_N);
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;) = &quot; &lt;&lt; g_result
               &lt;&lt; std::endl;
-    return 0;
+    // Переход через RIP/EIP не создавал обычный адрес возврата.
+    ExitThread(0);
+    return 0; // Для компиляторов, не распознающих ExitThread как noreturn.
 }
 
 int main()
@@ -441,14 +394,35 @@ int main()
 #ifdef _WIN64
     std::cout &lt;&lt; &quot;Исходный RIP потока: 0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Rip
               &lt;&lt; std::dec &lt;&lt; std::endl;
-    // Подмена точки входа: поток начнётся с хука, а не с FibThread.
-    // На x64 регистр называется RIP (на x86 был бы EIP).
+    // Готовим стек по соглашению вызова x64: адрес возврата и 32 байта
+    // shadow space. HookThread завершает поток через ExitThread.
+    DWORD64 newStack = (ctx.Rsp &amp; ~15ULL) - 40;
+    DWORD64 stackFrame[5] = {};
+    SIZE_T written = 0;
+    if (!WriteProcessMemory(GetCurrentProcess(), reinterpret_cast&lt;void*&gt;(newStack),
+                            stackFrame, sizeof(stackFrame), &amp;written) || written != sizeof(stackFrame)) {
+        std::cout &lt;&lt; &quot;Не удалось подготовить стек потока.&quot; &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
+    ctx.Rsp = newStack;
+    ctx.Rcx = 0; // Первый аргумент функции HookThread.
     ctx.Rip = reinterpret_cast&lt;DWORD64&gt;(HookThread);
     std::cout &lt;&lt; &quot;Новый RIP потока:    0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Rip
               &lt;&lt; std::dec &lt;&lt; &quot; (адрес HookThread)&quot; &lt;&lt; std::endl;
 #else
     std::cout &lt;&lt; &quot;Исходный EIP потока: 0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Eip
               &lt;&lt; std::dec &lt;&lt; std::endl;
+    DWORD newStack = (ctx.Esp &amp; ~15UL) - 8;
+    DWORD stackFrame[2] = {}; // Адрес возврата и аргумент.
+    SIZE_T written = 0;
+    if (!WriteProcessMemory(GetCurrentProcess(), reinterpret_cast&lt;void*&gt;(newStack),
+                            stackFrame, sizeof(stackFrame), &amp;written) || written != sizeof(stackFrame)) {
+        std::cout &lt;&lt; &quot;Не удалось подготовить стек потока.&quot; &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
+    ctx.Esp = newStack;
     ctx.Eip = reinterpret_cast&lt;DWORD&gt;(HookThread);
     std::cout &lt;&lt; &quot;Новый EIP потока:    0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Eip
               &lt;&lt; std::dec &lt;&lt; &quot; (адрес HookThread)&quot; &lt;&lt; std::endl;
@@ -466,11 +440,20 @@ int main()
     // Оживляем поток: теперь он выполнит первую инструкцию
     // уже по новому адресу — из HookThread.
     DWORD prevSuspend = ResumeThread(hThread);
+    if (prevSuspend == static_cast&lt;DWORD&gt;(-1)) {
+        std::cout &lt;&lt; &quot;Ошибка ResumeThread: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
     std::cout &lt;&lt; &quot;ResumeThread вызван (счётчик приостановки был &quot;
               &lt;&lt; prevSuspend &lt;&lt; &quot;). Поток работает...&quot; &lt;&lt; std::endl;
 
     // Ждём, пока поток закончит расчёт.
-    WaitForSingleObject(hThread, INFINITE);
+    if (WaitForSingleObject(hThread, INFINITE) != WAIT_OBJECT_0) {
+        std::cout &lt;&lt; &quot;Ошибка ожидания потока: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
     CloseHandle(hThread);
 
     std::cout &lt;&lt; &quot;Поток завершён. Итог: Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;) = &quot;
@@ -478,19 +461,31 @@ int main()
     if (g_result == 102334155) {
         std::cout &lt;&lt; &quot;Результат верный: Fib(40) = 102334155.&quot; &lt;&lt; std::endl;
     }
-    std::cout &lt;&lt; &quot;Доказательство перехвата: сообщение «ПЕРЕХВАТ» есть, &quot;
-              &lt;&lt; &quot;а сообщение «ОРИГИНАЛ» не появилось — FibThread &quot;
-              &lt;&lt; &quot;так и не запустилась.&quot; &lt;&lt; std::endl;
-
-    return 0;
+    bool intercepted = g_hookEntered == 1 &amp;&amp; g_originalEntered == 0 &amp;&amp; g_result == 102334155;
+    std::cout &lt;&lt; (intercepted ? &quot;Перехват подтверждён.&quot; : &quot;Перехват не подтверждён.&quot;) &lt;&lt; std::endl;
+    return intercepted ? 0 : 1;
 }
-</code></pre>
-          <pre class="code-clean" style="display:none"><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>
+
+
+
+
+
+#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
+
+
+
+
 
 const int FIB_N = 40;
 
+
 long long g_result = -1;
+volatile LONG g_hookEntered = 0;
+volatile LONG g_originalEntered = 0;
+
+
 
 long long FibRecursive(int n)
 {
@@ -498,8 +493,12 @@ long long FibRecursive(int n)
     return FibRecursive(n - 1) + FibRecursive(n - 2);
 }
 
-DWORD WINAPI FibThread(LPVOID )
+
+
+
+DWORD WINAPI FibThread(LPVOID  )
 {
+    InterlockedExchange(&amp;g_originalEntered, 1);
     std::cout &lt;&lt; &quot;ОРИГИНАЛ: поток стартовал со своей функции FibThread.&quot;
               &lt;&lt; std::endl;
     g_result = FibRecursive(FIB_N);
@@ -508,8 +507,12 @@ DWORD WINAPI FibThread(LPVOID )
     return 0;
 }
 
-DWORD WINAPI HookThread(LPVOID )
+
+
+
+DWORD WINAPI HookThread(LPVOID  )
 {
+    InterlockedExchange(&amp;g_hookEntered, 1);
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: поток стартовал с хука HookThread, &quot;
               &lt;&lt; &quot;а не с FibThread!&quot; &lt;&lt; std::endl;
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: выполняю расчёт Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;)...&quot;
@@ -517,6 +520,8 @@ DWORD WINAPI HookThread(LPVOID )
     g_result = FibRecursive(FIB_N);
     std::cout &lt;&lt; &quot;ПЕРЕХВАТ: Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;) = &quot; &lt;&lt; g_result
               &lt;&lt; std::endl;
+
+    ExitThread(0);
     return 0;
 }
 
@@ -530,6 +535,8 @@ int main()
               &lt;&lt; std::endl;
     std::cout &lt;&lt; &quot;Расчёт: Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;) рекурсивно.&quot; &lt;&lt; std::endl;
 
+
+
     HANDLE hThread = CreateThread(
         nullptr, 0, FibThread, nullptr, CREATE_SUSPENDED, nullptr);
     if (hThread == nullptr) {
@@ -538,9 +545,14 @@ int main()
     }
     std::cout &lt;&lt; &quot;Поток создан с CREATE_SUSPENDED и пока спит.&quot; &lt;&lt; std::endl;
 
+
+
+
     CONTEXT ctx;
     ZeroMemory(&amp;ctx, sizeof(ctx));
     ctx.ContextFlags = CONTEXT_FULL;
+
+
 
     if (!GetThreadContext(hThread, &amp;ctx)) {
         std::cout &lt;&lt; &quot;Ошибка GetThreadContext: &quot; &lt;&lt; GetLastError()
@@ -553,16 +565,39 @@ int main()
     std::cout &lt;&lt; &quot;Исходный RIP потока: 0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Rip
               &lt;&lt; std::dec &lt;&lt; std::endl;
 
+
+    DWORD64 newStack = (ctx.Rsp &amp; ~15ULL) - 40;
+    DWORD64 stackFrame[5] = {};
+    SIZE_T written = 0;
+    if (!WriteProcessMemory(GetCurrentProcess(), reinterpret_cast&lt;void*&gt;(newStack),
+                            stackFrame, sizeof(stackFrame), &amp;written) || written != sizeof(stackFrame)) {
+        std::cout &lt;&lt; &quot;Не удалось подготовить стек потока.&quot; &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
+    ctx.Rsp = newStack;
+    ctx.Rcx = 0;
     ctx.Rip = reinterpret_cast&lt;DWORD64&gt;(HookThread);
     std::cout &lt;&lt; &quot;Новый RIP потока:    0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Rip
               &lt;&lt; std::dec &lt;&lt; &quot; (адрес HookThread)&quot; &lt;&lt; std::endl;
 #else
     std::cout &lt;&lt; &quot;Исходный EIP потока: 0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Eip
               &lt;&lt; std::dec &lt;&lt; std::endl;
+    DWORD newStack = (ctx.Esp &amp; ~15UL) - 8;
+    DWORD stackFrame[2] = {};
+    SIZE_T written = 0;
+    if (!WriteProcessMemory(GetCurrentProcess(), reinterpret_cast&lt;void*&gt;(newStack),
+                            stackFrame, sizeof(stackFrame), &amp;written) || written != sizeof(stackFrame)) {
+        std::cout &lt;&lt; &quot;Не удалось подготовить стек потока.&quot; &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
+    ctx.Esp = newStack;
     ctx.Eip = reinterpret_cast&lt;DWORD&gt;(HookThread);
     std::cout &lt;&lt; &quot;Новый EIP потока:    0x&quot; &lt;&lt; std::hex &lt;&lt; ctx.Eip
               &lt;&lt; std::dec &lt;&lt; &quot; (адрес HookThread)&quot; &lt;&lt; std::endl;
 #endif
+
 
     if (!SetThreadContext(hThread, &amp;ctx)) {
         std::cout &lt;&lt; &quot;Ошибка SetThreadContext: &quot; &lt;&lt; GetLastError()
@@ -572,11 +607,23 @@ int main()
     }
     std::cout &lt;&lt; &quot;Контекст изменён: поток стартует с хука.&quot; &lt;&lt; std::endl;
 
+
+
     DWORD prevSuspend = ResumeThread(hThread);
+    if (prevSuspend == static_cast&lt;DWORD&gt;(-1)) {
+        std::cout &lt;&lt; &quot;Ошибка ResumeThread: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
     std::cout &lt;&lt; &quot;ResumeThread вызван (счётчик приостановки был &quot;
               &lt;&lt; prevSuspend &lt;&lt; &quot;). Поток работает...&quot; &lt;&lt; std::endl;
 
-    WaitForSingleObject(hThread, INFINITE);
+
+    if (WaitForSingleObject(hThread, INFINITE) != WAIT_OBJECT_0) {
+        std::cout &lt;&lt; &quot;Ошибка ожидания потока: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hThread);
+        return 1;
+    }
     CloseHandle(hThread);
 
     std::cout &lt;&lt; &quot;Поток завершён. Итог: Fib(&quot; &lt;&lt; FIB_N &lt;&lt; &quot;) = &quot;
@@ -584,67 +631,10 @@ int main()
     if (g_result == 102334155) {
         std::cout &lt;&lt; &quot;Результат верный: Fib(40) = 102334155.&quot; &lt;&lt; std::endl;
     }
-    std::cout &lt;&lt; &quot;Доказательство перехвата: сообщение «ПЕРЕХВАТ» есть, &quot;
-              &lt;&lt; &quot;а сообщение «ОРИГИНАЛ» не появилось — FibThread &quot;
-              &lt;&lt; &quot;так и не запустилась.&quot; &lt;&lt; std::endl;
-
-    return 0;
+    bool intercepted = g_hookEntered == 1 &amp;&amp; g_originalEntered == 0 &amp;&amp; g_result == 102334155;
+    std::cout &lt;&lt; (intercepted ? &quot;Перехват подтверждён.&quot; : &quot;Перехват не подтверждён.&quot;) &lt;&lt; std::endl;
+    return intercepted ? 0 : 1;
 }
-</code></pre>
-        </div>
-
-        <div class="run-box">
-          <span class="run-title">Как запустить</span>
-          <ol>
-            <li>Скомпилировать. MSVC (Developer Command Prompt): <code>cl /EHsc task2_suspended_hook.cpp</code> — получится <code>task2_suspended_hook.exe</code>. MinGW: <code>g++ -o task2.exe task2_suspended_hook.cpp</code>.</li>
-            <li>Запустить: <code>task2.exe</code>. Аргументов командной строки нет.</li>
-            <li>Программа работает только на x64 (используется RIP; на x86 — ветка с EIP). Сборка должна быть 64-битной: MSVC — командная строка x64, MinGW — mingw64.</li>
-            <li>Расчёт Fib(40) рекурсивно занимает несколько секунд — это нормально, дождитесь завершения программы.</li>
-          </ol>
-          <div class="callout-success">Ожидаемый вывод: «Поток создан с CREATE_SUSPENDED и пока спит.» → «Исходный RIP потока: 0x…» → «Новый RIP потока: 0x… (адрес HookThread)» → «Контекст изменён: поток стартует с хука.» → «ПЕРЕХВАТ: поток стартовал с хука HookThread, а не с FibThread!» → «ПЕРЕХВАТ: Fib(40) = 102334155» → «Поток завершён. Итог: Fib(40) = 102334155» → «Результат верный: Fib(40) = 102334155.» Сообщение «ОРИГИНАЛ» не появляется ни разу — это и есть доказательство перехвата.</div>
-          <div class="callout-warn">Если в выводе появилось «ОРИГИНАЛ: поток стартовал со своей функции FibThread.» — перехват не сработал: проверьте, что SetThreadContext вызван до ResumeThread и что ContextFlags = CONTEXT_FULL.</div>
-        </div>
-      </div>
-    </div>
-
-  </main>
-
-  <footer>Лабораторная работа №8 · <a href="explanations.html">Разбор, теория и словарь →</a></footer>
-  <script>
-    function toggleCode(btn, mode) {
-      var body = btn.closest('.task-body');
-      var container = body.querySelector('.code-container');
-      var withPre = container.querySelector('pre.code-with');
-      var cleanPre = container.querySelector('pre.code-clean');
-      if (mode === 'clean') { withPre.style.display = 'none'; cleanPre.style.display = ''; }
-      else { withPre.style.display = ''; cleanPre.style.display = 'none'; }
-      var btns = body.querySelectorAll('.code-toggle .toggle-btn');
-      btns.forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-    }
-    function copyCode(btn) {
-      var container = btn.closest('.code-container');
-      var cleanPre = container.querySelector('pre.code-clean');
-      var pre = (cleanPre.style.display !== 'none') ? cleanPre : container.querySelector('pre.code-with');
-      var text = pre.innerText;
-      function done() {
-        btn.textContent = 'Скопировано ✓';
-        btn.classList.add('copied');
-        setTimeout(function() { btn.textContent = 'Скопировать'; btn.classList.remove('copied'); }, 2000);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function() { fallback(); });
-      } else { fallback(); }
-      function fallback() {
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta);
-        done();
-      }
-    }
-  </script>
-</body>
-</html>
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task2_suspended_hook.cpp /Fe:task2.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task2_suspended_hook.cpp -o task2.exe</code></p><p>Соберите x86 или x64 и запустите. Программа вычисляет Fib(40); скорость зависит от сборки.</p></div></div></section></main><footer>Учебные материалы по C++ и Windows API</footer><script>
+document.querySelectorAll('.task-card').forEach(card=>{const a=card.querySelector('.code-with'),b=card.querySelector('.code-clean');if(!a)return;card.querySelectorAll('[data-show]').forEach(x=>x.addEventListener('click',()=>{a.hidden=x.dataset.show!=='with';b.hidden=!a.hidden;card.querySelectorAll('[data-show]').forEach(y=>{y.classList.toggle('active',y===x);y.setAttribute('aria-pressed',String(y===x));});}));card.querySelector('.copy-btn').addEventListener('click',async ev=>{const t=(a.hidden?b:a).querySelector('code').textContent;try{await navigator.clipboard.writeText(t)}catch(_){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok){ev.target.textContent='Выделите код вручную';return;}}ev.target.textContent='Скопировано';setTimeout(()=>ev.target.textContent='Скопировать',1800);});});
+</script></body></html>

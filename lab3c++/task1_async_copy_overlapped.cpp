@@ -81,12 +81,26 @@ int main() {
 
     // Получаем полный размер файла
     LARGE_INTEGER fileSize;
-    GetFileSizeEx(hSrc, &fileSize);
+    if (!GetFileSizeEx(hSrc, &fileSize)) {
+        std::wcout << L"Ошибка получения размера: " << GetLastError() << std::endl;
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
     std::wcout << L"Размер исходного файла: " << (fileSize.QuadPart / (1024 * 1024)) << L" МБ" << std::endl;
 
     // 3. Создание событий для контроля завершения операций чтения и записи
     HANDLE hReadEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     HANDLE hWriteEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+    if (!hReadEvent || !hWriteEvent) {
+        std::wcout << L"Не удалось создать события: " << GetLastError() << std::endl;
+        if (hReadEvent) CloseHandle(hReadEvent);
+        if (hWriteEvent) CloseHandle(hWriteEvent);
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
 
     char* buffer = new char[CHUNK_SIZE];
 
@@ -100,6 +114,7 @@ int main() {
 
     ULONGLONG currentOffset = 0;
     DWORD bytesTransferred = 0;
+    bool success = true;
 
     std::wcout << L"Запуск асинхронного копирования блоками по " << (CHUNK_SIZE / 1024) << L" КБ..." << std::endl;
 
@@ -116,16 +131,28 @@ int main() {
 
         // Асинхронный вызов ReadFile
         BOOL readRet = ReadFile(hSrc, buffer, bytesToRead, NULL, &ovRead);
-        if (!readRet && GetLastError() != ERROR_IO_PENDING) {
-            std::wcout << L"Ошибка при асинхронном чтении: " << GetLastError() << std::endl;
+        DWORD readError = readRet ? ERROR_SUCCESS : GetLastError();
+        if (!readRet && readError != ERROR_IO_PENDING) {
+            std::wcout << L"Ошибка при асинхронном чтении: " << readError << std::endl;
+            success = false;
             break;
         }
 
         // Ожидаем завершения чтения через событие hEvent
-        WaitForSingleObject(hReadEvent, INFINITE);
-        GetOverlappedResult(hSrc, &ovRead, &bytesTransferred, FALSE);
+        if (WaitForSingleObject(hReadEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hSrc, &ovRead);
+            GetOverlappedResult(hSrc, &ovRead, &bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hSrc, &ovRead, &bytesTransferred, FALSE)) {
+            std::wcout << L"Ошибка завершения чтения: " << GetLastError() << std::endl;
+            success = false;
+            break;
+        }
 
-        if (bytesTransferred == 0) break;
+        if (bytesTransferred == 0) { success = false; break; }
+        DWORD bytesRead = bytesTransferred;
 
         // Задаем смещение для записи
         ovWrite.Offset = ovRead.Offset;
@@ -134,14 +161,26 @@ int main() {
 
         // Асинхронный вызов WriteFile
         BOOL writeRet = WriteFile(hDst, buffer, bytesTransferred, NULL, &ovWrite);
-        if (!writeRet && GetLastError() != ERROR_IO_PENDING) {
-            std::wcout << L"Ошибка при асинхронной записи: " << GetLastError() << std::endl;
+        DWORD writeError = writeRet ? ERROR_SUCCESS : GetLastError();
+        if (!writeRet && writeError != ERROR_IO_PENDING) {
+            std::wcout << L"Ошибка при асинхронной записи: " << writeError << std::endl;
+            success = false;
             break;
         }
 
         // Ожидаем завершения записи через событие hEvent
-        WaitForSingleObject(hWriteEvent, INFINITE);
-        GetOverlappedResult(hDst, &ovWrite, &bytesTransferred, FALSE);
+        if (WaitForSingleObject(hWriteEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hDst, &ovWrite);
+            GetOverlappedResult(hDst, &ovWrite, &bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hDst, &ovWrite, &bytesTransferred, FALSE) ||
+            bytesTransferred == 0 || bytesTransferred > bytesRead) {
+            std::wcout << L"Ошибка завершения записи или неполный результат." << std::endl;
+            success = false;
+            break;
+        }
 
         currentOffset += bytesTransferred;
 
@@ -151,7 +190,10 @@ int main() {
                    << (currentOffset / (1024 * 1024)) << L" / " << (fileSize.QuadPart / (1024 * 1024)) << L" МБ)" << std::flush;
     }
 
-    std::wcout << L"\nКопирование успешно завершено!" << std::endl;
+    if (success && currentOffset == static_cast<ULONGLONG>(fileSize.QuadPart))
+        std::wcout << L"\nКопирование успешно завершено!" << std::endl;
+    else
+        std::wcout << L"\nКопирование не завершено; файл назначения может быть неполным." << std::endl;
 
     // Освобождение ресурсов и закрытие дескрипторов
     CloseHandle(hReadEvent);
@@ -160,5 +202,5 @@ int main() {
     CloseHandle(hDst);
     delete[] buffer;
 
-    return 0;
+    return success && currentOffset == static_cast<ULONGLONG>(fileSize.QuadPart) ? 0 : 1;
 }

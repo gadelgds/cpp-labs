@@ -81,6 +81,8 @@
 #### Построчный разбор реализации:
 1. `SYSTEM_INFO sysInfo; GetSystemInfo(&sysInfo);` — опрашивает ядро ОС о параметрах процессора и архитектуры.
 2. `DWORD allocGranularity = sysInfo.dwAllocationGranularity;` — получает величину гранулярности (65 536 байт).
+Запись проверяется: при ошибке или неполной записи программа закрывает файл и завершает работу.
+
 3. `CreateFileMappingW(hFile, NULL, PAGE_READONLY, 0, 0, NULL);` — создает объект ядра "секция" (File Mapping Object).
 4. `size_t targetOffset = 2 * allocGranularity;` — вычисляет выровненное смещение (131 072 байт = 128 КБ), кратное 64 КБ.
 5. `MapViewOfFile(hMapping, FILE_MAP_READ, offsetHigh, offsetLow, viewSize);` — отображает 1 КБ кусок файла, находящийся на смещении 128 КБ, прямо в виртуальную память процесса.

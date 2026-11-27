@@ -15,14 +15,18 @@ bool CreateDbBinaryFile(const wchar_t* path) {
 
     const size_t intsPerBlock = 64 * 1024;
     std::vector<int> block(intsPerBlock);
-    for (size_t i = 0; i < intsPerBlock; ++i) block[i] = static_cast<int>(i);
 
     DWORD totalInts = FILE_SIZE_16MB / sizeof(int);
     DWORD writtenInts = 0;
     while (writtenInts < totalInts) {
         DWORD toWriteInts = min(intsPerBlock, totalInts - writtenInts);
+        for (DWORD i = 0; i < toWriteInts; ++i) block[i] = static_cast<int>(writtenInts + i);
         DWORD writtenBytes = 0;
-        WriteFile(hFile, block.data(), toWriteInts * sizeof(int), &writtenBytes, NULL);
+        if (!WriteFile(hFile, block.data(), toWriteInts * sizeof(int), &writtenBytes, NULL) ||
+            writtenBytes != toWriteInts * sizeof(int)) {
+            CloseHandle(hFile);
+            return false;
+        }
         writtenInts += toWriteInts;
     }
     CloseHandle(hFile);
@@ -39,7 +43,7 @@ int main() {
     std::wcout << L"=== ПРАКТИКА №2: СИМУЛЯЦИЯ СУБД (СТАНДАРТНЫЙ I/O vs FILE MAPPING & TLB FLUSH) ===" << std::endl;
 
     std::wcout << L"1. Создание бинарного файла 16 МБ с массивом целых чисел (int)..." << std::endl;
-    CreateDbBinaryFile(dbFile);
+    if (!CreateDbBinaryFile(dbFile)) { std::wcout << L"Ошибка создания файла.\n"; return 1; }
 
     // Генерация массива случайных индексов для честного сравнения одинаковых обращений
     std::mt19937 rng(1337);
@@ -58,28 +62,34 @@ int main() {
     std::wcout << L"\n2. Запуск Режима А (Стандартный I/O со системным кэшем): 10 000 операций..." << std::endl;
     HANDLE hFileA = CreateFileW(dbFile, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                 NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hFileA == INVALID_HANDLE_VALUE) { std::wcout << L"Ошибка открытия файла.\n"; return 1; }
 
     QueryPerformanceCounter(&start);
     for (int i = 0; i < NUM_OPERATIONS; ++i) {
         LARGE_INTEGER offset;
         offset.QuadPart = (LONGLONG)randomIndices[i] * sizeof(int);
 
-        SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN);
         int value = 0;
         DWORD bytesRead = 0;
-        ReadFile(hFileA, &value, sizeof(int), &bytesRead, NULL);
+        if (!SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN) ||
+            !ReadFile(hFileA, &value, sizeof(int), &bytesRead, NULL) || bytesRead != sizeof(int)) {
+            std::wcout << L"Ошибка чтения в режиме А.\n"; CloseHandle(hFileA); return 1;
+        }
 
         value += 1; // Модификация записи
 
-        SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN);
         DWORD bytesWritten = 0;
-        WriteFile(hFileA, &value, sizeof(int), &bytesWritten, NULL);
+        if (!SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN) ||
+            !WriteFile(hFileA, &value, sizeof(int), &bytesWritten, NULL) || bytesWritten != sizeof(int)) {
+            std::wcout << L"Ошибка записи в режиме А.\n"; CloseHandle(hFileA); return 1;
+        }
     }
     QueryPerformanceCounter(&end);
     CloseHandle(hFileA);
 
     double timeModeA = static_cast<double>(end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
     std::wcout << L"   -> Время выполнения Режима А: " << timeModeA << L" мс" << std::endl;
+    if (!CreateDbBinaryFile(dbFile)) { std::wcout << L"Ошибка восстановления исходного файла.\n"; return 1; }
 
     // ==============================================================
     // РЕЖИМ Б: СКОЛЬЗЯЩЕЕ ОКНО MapViewOfFile + UnmapViewOfFile (TLB FLUSH)
@@ -87,29 +97,38 @@ int main() {
     std::wcout << L"\n3. Запуск Режима Б (Ручное проецирование с UnmapViewOfFile): 10 000 операций..." << std::endl;
     SYSTEM_INFO si;
     GetSystemInfo(&si);
-    DWORD allocGranularity = si.dwAllocationGranularity; // 64 КБ
-    DWORD windowSize = allocGranularity;                 // Скользящее окно 64 КБ
+    DWORD allocGranularity = si.dwAllocationGranularity;
+    const DWORD windowSize = 1024 * 1024; // Окно 1 МБ, обычно больше гранулярности 64 КБ.
+    if (!allocGranularity || windowSize % allocGranularity != 0 || FILE_SIZE_16MB % windowSize != 0) {
+        std::wcout << L"Размер окна несовместим с гранулярностью или размером файла.\n";
+        return 1;
+    }
 
     HANDLE hFileB = CreateFileW(dbFile, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                 NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hFileB == INVALID_HANDLE_VALUE) { std::wcout << L"Ошибка открытия файла.\n"; return 1; }
     HANDLE hMappingB = CreateFileMappingW(hFileB, NULL, PAGE_READWRITE, 0, 0, NULL);
+    if (!hMappingB) { std::wcout << L"Ошибка CreateFileMapping.\n"; CloseHandle(hFileB); return 1; }
 
     QueryPerformanceCounter(&start);
     for (int i = 0; i < NUM_OPERATIONS; ++i) {
         LONGLONG byteOffset = (LONGLONG)randomIndices[i] * sizeof(int);
 
-        // Выравнивание смещения на границу 64 КБ
-        DWORD alignedOffsetLow = (DWORD)((byteOffset / allocGranularity) * allocGranularity);
-        DWORD offsetWithinWindow = (DWORD)(byteOffset % allocGranularity);
+        // Граница окна кратна и гранулярности отображения Windows.
+        DWORD alignedOffsetLow = (DWORD)((byteOffset / windowSize) * windowSize);
+        DWORD offsetWithinWindow = (DWORD)(byteOffset % windowSize);
 
         // Проецирование участка файла
         char* pView = static_cast<char*>(MapViewOfFile(hMappingB, FILE_MAP_ALL_ACCESS, 0, alignedOffsetLow, windowSize));
-        if (pView) {
-            int* pVal = reinterpret_cast<int*>(pView + offsetWithinWindow);
-            *pVal += 1; // Модификация в спроецированной памяти
-
-            // Принудительное размонтирование (инвалидация записей в TLB процессора)
-            UnmapViewOfFile(pView);
+        if (!pView) {
+            std::wcout << L"Ошибка MapViewOfFile: " << GetLastError() << std::endl;
+            CloseHandle(hMappingB); CloseHandle(hFileB); return 1;
+        }
+        int* pVal = reinterpret_cast<int*>(pView + offsetWithinWindow);
+        *pVal += 1;
+        if (!UnmapViewOfFile(pView)) {
+            std::wcout << L"Ошибка UnmapViewOfFile: " << GetLastError() << std::endl;
+            CloseHandle(hMappingB); CloseHandle(hFileB); return 1;
         }
     }
     QueryPerformanceCounter(&end);
@@ -120,12 +139,8 @@ int main() {
     double timeModeB = static_cast<double>(end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
     std::wcout << L"   -> Время выполнения Режима Б: " << timeModeB << L" мс" << std::endl;
 
-    std::wcout << L"\n--- АНАЛИЗ НАКЛАДНЫХ РАСХОДОВ TLB FLUSH ---" << std::endl;
-    std::wcout << L"1. При частых вызовах UnmapViewOfFile ядро ОС Windows вынуждено:" << std::endl;
-    std::wcout << L"   - Изменять таблицы страниц (Page Tables) процесса;" << std::endl;
-    std::wcout << L"   - Выполнять аппаратную инструкцию сброса буфера ассоциативной трансляции (TLB Flush / INVLPG);" << std::endl;
-    std::wcout << L"   - Обрабатывать Page Fault при следующем MapViewOfFile." << std::endl;
-    std::wcout << L"2. В Режиме А системный файловый кэш держит страницы непрерывно в ОЗУ без переключения маппингов." << std::endl;
+    std::wcout << L"\nИзмерено суммарное время, а не отдельно стоимость TLB flush." << std::endl;
+    std::wcout << L"На результат влияют системные вызовы, отображения, обращения к страницам и кэш." << std::endl;
 
     return 0;
 }

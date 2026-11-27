@@ -12,7 +12,7 @@ int main() {
     // 1. Структуры, описывающие запуск нового процесса.
     //    STARTUPINFO — как должен выглядеть новый процесс (окно, дескрипторы ввода/вывода).
     //    PROCESS_INFORMATION — что вернёт нам система о запущенном процессе.
-    STARTUPINFO si;
+    STARTUPINFOW si;
     PROCESS_INFORMATION pi;
 
     // 2. Обязательно обнуляем обе структуры: в них не должно остаться мусора.
@@ -34,7 +34,7 @@ int main() {
     //    потому что CreateProcess имеет право его менять.
     wchar_t cmdLine[] = L"notepad.exe";
 
-    BOOL ok = CreateProcess(
+    BOOL ok = CreateProcessW(
         NULL,           // lpApplicationName: NULL — имя берём из командной строки
         cmdLine,        // lpCommandLine: изменяемая строка "notepad.exe"
         NULL,           // lpProcessAttributes: дескриптор процесса не наследуется

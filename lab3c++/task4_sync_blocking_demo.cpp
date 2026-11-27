@@ -1,79 +1,58 @@
 #include <windows.h>
-#include <iostream>
+#include <conio.h>
 #include <io.h>
 #include <fcntl.h>
+#include <iostream>
+#include <vector>
 
-int main() {
-    #if defined(_WIN32)
-    system("chcp 65001 > nul");
-    _setmode(_fileno(stdout), _O_U8TEXT);
-    #endif
-
-    std::wcout << L"=== ТЕСТ СИНХРОННОЙ БЛОКИРОВКИ ПОТОКА ПРИ ВВОДЕ-ВЫВОДЕ ===" << std::endl;
-    std::wcout << L"Для начала эксперимента нажмите [Enter]...";
-    std::cin.get();
-
-    const wchar_t* filePath = L"heavy_test_file.tmp";
-
-    // Проверяем наличие файла. Если нет — создаем файл размером 256 МБ
-    HANDLE hCheck = CreateFileW(filePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (hCheck == INVALID_HANDLE_VALUE) {
-        std::wcout << L"Создание демонстрационного файла 256 МБ для эмуляции нагрузки..." << std::endl;
-        HANDLE hNew = CreateFileW(filePath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (hNew != INVALID_HANDLE_VALUE) {
-            LARGE_INTEGER sz;
-            sz.QuadPart = 256LL * 1024 * 1024;
-            SetFilePointerEx(hNew, sz, NULL, FILE_BEGIN);
-            SetEndOfFile(hNew);
-            CloseHandle(hNew);
-        }
-    } else {
-        CloseHandle(hCheck);
-    }
-
-    HANDLE hFile = CreateFileW(
-        filePath,
-        GENERIC_READ,
-        FILE_SHARE_READ,
-        NULL,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
-
-    if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout << L"Ошибка открытия файла! Код: " << GetLastError() << std::endl;
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (argc != 2) {
+        std::wcout << L"Использование: task4.exe \"путь к большому файлу\"\n";
         return 1;
     }
-
-    DWORD bufferSize = 64 * 1024 * 1024; // Буфер 64 МБ
-    char* buffer = new char[bufferSize];
-    DWORD bytesRead = 0;
-
-    std::wcout << L"Начинаем процесс: поток эмулирует работу интерфейса (выводит тики таймера)..." << std::endl;
-    Sleep(1000);
-
-    for (int i = 1; i <= 10; i++) {
-        std::wcout << L"Интерфейс: Тик " << i << L" [Поток активен, State: Running]" << std::endl;
-        Sleep(500); // Имитация обработки событий пользовательского интерфейса
-
-        if (i == 5) {
-            std::wcout << L"\n!!! ВНИМАНИЕ: Вызываем синхронный ReadFile() на 64 МБ!" << std::endl;
-            std::wcout << L"!!! Поток переходит в ядре в состояние Waiting (заблокирован драйвером)." << std::endl;
-            std::wcout << L"!!! В этот момент GUI-окно программы зависает ('Не отвечает')...\n" << std::endl;
-
-            // Синхронный вызов. Текущий поток приостанавливается планировщиком Windows
-            ReadFile(hFile, buffer, bufferSize, &bytesRead, NULL);
-
-            std::wcout << L"!!! ReadFile() завершился! Прочитано " << (bytesRead / (1024 * 1024))
-                       << L" МБ. Поток разблокирован и вернулся к выполнению.\n" << std::endl;
+    std::wcout << L"Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n";
+    int tick = 0;
+    for (;;) {
+        std::wcout << L"Тик " << ++tick << L"\n" << std::flush;
+        // В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.
+        for (int i = 0; i < 10; ++i) {
+            if (_kbhit()) {
+                int key = _getch();
+                if (key == 'q' || key == 'Q') return 0;
+                if (key == 'r' || key == 'R') {
+                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (file == INVALID_HANDLE_VALUE) {
+                        std::wcout << L"Ошибка открытия: " << GetLastError() << L"\n";
+                        break;
+                    }
+                    std::vector<char> buffer(8 * 1024 * 1024);
+                    DWORD read = 0;
+                    ULONGLONG total = 0;
+                    bool ok = true;
+                    LARGE_INTEGER freq, start, end;
+                    QueryPerformanceFrequency(&freq);
+                    QueryPerformanceCounter(&start);
+                    std::wcout << L"Читаем файл синхронно; тики этого потока приостановлены.\n";
+                    for (;;) {
+                        if (!ReadFile(file, buffer.data(), static_cast<DWORD>(buffer.size()), &read, nullptr)) {
+                            std::wcout << L"Ошибка чтения: " << GetLastError() << L"\n";
+                            ok = false;
+                            break;
+                        }
+                        if (!read) break;
+                        total += read;
+                    }
+                    QueryPerformanceCounter(&end);
+                    CloseHandle(file);
+                    std::wcout << (ok ? L"Прочитано " : L"До ошибки прочитано ") << total
+                               << L" байт за " << 1000.0 * (end.QuadPart - start.QuadPart) / freq.QuadPart
+                               << L" мс. Длительность зависит от диска и кэша.\n";
+                    break;
+                }
+            }
+            Sleep(50);
         }
     }
-
-    std::wcout << L"Эксперимент окончен." << std::endl;
-
-    CloseHandle(hFile);
-    delete[] buffer;
-
-    return 0;
 }

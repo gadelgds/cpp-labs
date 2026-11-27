@@ -605,8 +605,10 @@
             </div>
             <div class="step">
               <div class="step-num">Шаг 29</div>
-              <pre class="step-code">WriteFile(hFile, fillData.data(), totalFileSize, &amp;bytesWritten, NULL);</pre>
-              <p class="step-text">Записывает весь буфер (262144 байта) в файл через дескриптор <code>hFile</code>. Последний аргумент <code>NULL</code> — синхронная запись без overlapped-структуры. После этого вызова файл на диске имеет размер 256 КБ и содержит маркер на 128 КБ. Замечание для защиты: результат <code>WriteFile</code> и равенство <code>bytesWritten == totalFileSize</code> здесь НЕ проверяются — при нехватке места на диске файл мог бы оказаться короче, а программа этого не заметила бы.</p>
+              <pre class="step-code">if (!WriteFile(hFile, fillData.data(), totalFileSize, &amp;bytesWritten, NULL) || bytesWritten != totalFileSize) {
+    CloseHandle(hFile);
+    return 1;
+}</pre><p class="step-text">Программа проверяет результат синхронной записи и число записанных байтов. При ошибке или неполной записи она выводит сообщение, закрывает файл и завершает работу, не пытаясь отображать неполные данные.</p>
             </div>
             <div class="step">
               <div class="step-num">Шаг 30</div>
@@ -1798,8 +1800,10 @@ g++ -std=c++17 -o task2.exe task2_void_pointers_x64.cpp</div>
             </div>
             <div class="step">
               <div class="step-num">Шаг 29</div>
-              <pre class="step-code">WriteFile(hFile, fillData.data(), totalFileSize, &amp;bytesWritten, NULL);</pre>
-              <p class="step-text">Функция записывает весь буфер (262144 байта) в файл. Последний аргумент <code>NULL</code> означает синхронную запись. После вызова файл имеет размер 256 КБ. Маркер лежит на 128 КБ. Замечание: программа не проверяет результат <code>WriteFile</code>. При нехватке места файл мог бы оказаться короче.</p>
+              <pre class="step-code">if (!WriteFile(hFile, fillData.data(), totalFileSize, &amp;bytesWritten, NULL) || bytesWritten != totalFileSize) {
+    CloseHandle(hFile);
+    return 1;
+}</pre><p class="step-text">Программа проверяет результат синхронной записи и число записанных байтов. При ошибке или неполной записи она выводит сообщение, закрывает файл и завершает работу, не пытаясь отображать неполные данные.</p>
             </div>
             <div class="step">
               <div class="step-num">Шаг 30</div>

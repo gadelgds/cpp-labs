@@ -1,10 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Лабораторная работа №3 — Код программ</title>
-  <style>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лабораторная №3 — программы</title><style>
     :root {
       --bg-page: #f8fafc;
       --bg-card: #ffffff;
@@ -26,129 +21,43 @@
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { background-color: var(--bg-page); color: var(--text-main); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; padding-bottom: 80px; }
-
-    header {
-      background: rgba(255, 255, 255, 0.96);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(8px);
-      padding: 12px 16px;
-      box-shadow: var(--shadow-sm);
-    }
+    header { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(8px); padding: 12px 16px; box-shadow: var(--shadow-sm); }
     .header-content { max-width: 760px; margin: 0 auto; }
     .badge-sub { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; }
     h1 { font-size: 19px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
-
     .nav-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px 0; scrollbar-width: none; }
     .nav-scroll::-webkit-scrollbar { display: none; }
     .nav-chip { white-space: nowrap; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 20px; background: var(--bg-code); color: var(--text-muted); text-decoration: none; transition: all 0.2s; }
     .nav-chip:hover, .nav-chip:active { background: var(--primary); color: #ffffff; }
-
     main { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
     .task-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; }
     .task-header { padding: 12px 16px; background: #fafbfc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .task-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
     .task-path { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-subtle); background: var(--bg-code); padding: 3px 7px; border-radius: 4px; }
     .task-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-
     .code-container { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-code); overflow: hidden; }
     .code-top-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #e2e8f0; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-subtle); }
     .copy-btn { background: #ffffff; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--text-main); transition: all 0.2s; }
     .copy-btn:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); }
     .copy-btn.copied { background: var(--accent-green); color: #ffffff; border-color: var(--accent-green); }
-
     pre { padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; color: #0f172a; }
-
-    .explanation-box { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
-    .explanation-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); }
-    .line-breakdown { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-    .line-item { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; }
-    .line-code { font-family: var(--font-mono); font-weight: 700; color: #1e293b; margin-bottom: 3px; display: block; }
-    .line-desc { color: var(--text-muted); line-height: 1.45; }
-
+    .code-toggle { display: flex; gap: 6px; margin-bottom: 8px; }
+    .toggle-btn { background: var(--bg-code); border: 1px solid #cbd5e1; padding: 5px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all 0.2s; }
+    .toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .toggle-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .run-box { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+    .run-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-main); }
+    .run-box ol, .run-box ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); }
+    .run-box code { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; color: #1e293b; }
     .callout-warn { background: var(--accent-amber-bg); border-left: 3px solid var(--accent-amber); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #92400e; }
     .callout-success { background: var(--accent-green-bg); border-left: 3px solid var(--accent-green); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #065f46; }
-
     footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
-  
-    .break-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-    .break-table th, .break-table td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; line-height: 1.45; }
-    .break-table th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-subtle); }
-    .break-table td.ln { white-space: nowrap; font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px; }
-    .break-table td.code { font-family: var(--font-mono); font-size: 12px; color: #1e293b; word-break: break-word; }
-    .break-table tr:nth-child(even) td { background: #f8fafc; }
-    .run-box { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
-    .run-box h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-green); }
-    .run-box code, .theory-body code { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; }
-    .run-box pre.cmd { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
-    .run-box pre.cmd code { background: none; padding: 0; color: inherit; }
-    .theory-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--text-muted); }
-    .theory-body h2 { font-size: 16px; color: var(--text-main); margin-top: 6px; }
-    .theory-body h3 { font-size: 14px; color: var(--text-main); margin-top: 4px; }
-    .theory-body table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .theory-body th, .theory-body td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; line-height: 1.45; }
-    .theory-body th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-subtle); }
-    .theory-body ul, .theory-body ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-    .toc { display: flex; flex-direction: column; gap: 6px; }
-    .toc a { color: var(--primary); font-weight: 600; text-decoration: none; }
 
-  
-    .break-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-    .break-table th, .break-table td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; line-height: 1.45; }
-    .break-table th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-subtle); }
-    .break-table td.ln { white-space: nowrap; font-family: var(--font-mono); font-weight: 700; color: var(--primary); font-size: 12px; }
-    .break-table td.code { font-family: var(--font-mono); font-size: 12px; color: #1e293b; word-break: break-word; }
-    .break-table tr:nth-child(even) td { background: #f8fafc; }
-    .run-box { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
-    .run-box h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-green); }
-    .run-box code, .theory-body code { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; }
-    .run-box pre.cmd { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
-    .run-box pre.cmd code { background: none; padding: 0; color: inherit; }
-    .theory-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--text-muted); }
-    .theory-body h2 { font-size: 16px; color: var(--text-main); margin-top: 6px; }
-    .theory-body h3 { font-size: 14px; color: var(--text-main); margin-top: 4px; }
-    .theory-body table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .theory-body th, .theory-body td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; line-height: 1.45; }
-    .theory-body th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-subtle); }
-    .theory-body ul, .theory-body ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-    .toc { display: flex; flex-direction: column; gap: 6px; }
-    .toc a { color: var(--primary); font-weight: 600; text-decoration: none; }
-
-  
-    .code-toggle { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; }
-    .toggle-btn { background: #ffffff; border: none; padding: 4px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--text-main); transition: all 0.2s; }
-    .toggle-btn:hover { background: var(--primary-light); }
-    .toggle-btn.active { background: var(--primary); color: #ffffff; }
-    .code-top-bar .code-toggle { margin-left: auto; }
-    .code-top-bar .copy-btn { margin-left: 8px; }
-</style>
-</head>
-<body>
-  <header>
-    <div class="header-content">
-      <span class="badge-sub">Лабораторная работа №3</span>
-      <h1>Асинхронный I/O и структура NTFS MFT</h1>
-      <div class="nav-scroll"><a href="#task1" class="nav-chip">1. Копирование 1 ГБ</a><a href="#task2" class="nav-chip">2. MFT: резидентность</a><a href="#task3" class="nav-chip">3. Физический размер</a><a href="#task4" class="nav-chip">4. Блокировка потока</a><a href="explanations.html" class="nav-chip">Разбор и теория →</a></div>
-    </div>
-  </header>
-
-  <main>
-    <div class="task-card"><div class="task-body">
-      <div class="callout-success"><strong>Что здесь:</strong> полный код всех четырёх программ (точно как в .cpp-файлах) и условия запуска для каждой программы. У каждой программы два варианта кода — с комментариями и без: переключатель над блоком кода, кнопка «Скопировать» копирует показанный вариант. Построчный разбор, теория и словарь — в <a href="explanations.html"><strong>explanations.html</strong></a>.</div>
-    </div></div>
-
-    <div id="task1" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задача 1: Асинхронное копирование 1 ГБ файла (OVERLAPPED + hEvent)</div>
-        <span class="task-path">task1_async_copy_overlapped.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><span class="code-toggle" role="group" aria-label="Вариант кода"><button type="button" class="toggle-btn active" onclick="toggleComments(this, false)">С комментариями</button><button type="button" class="toggle-btn" onclick="toggleComments(this, true)">Без комментариев</button></span><button class="copy-btn" onclick="copyCode(this)">Скопировать</button></div><pre class="code-block code-commented"><code>#include &lt;windows.h&gt;
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
+[hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">Задание 2</a><a class="nav-chip" href="#task3">Задание 3</a><a class="nav-chip" href="#task4">Задание 4</a></nav></div></header><main><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Асинхронное копирование</h2><span class="task-path">task1_async_copy_overlapped.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
@@ -175,25 +84,25 @@ bool CreateDummyFile(const wchar_t* path, DWORD sizeMB) {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     _setmode(_fileno(stdout), _O_U8TEXT);
     #endif
 
-    const wchar_t* srcPath = L"source_large.dat";
-    const wchar_t* dstPath = L"destination_copy.dat";
+    const wchar_t* srcPath = L&quot;source_large.dat&quot;;
+    const wchar_t* dstPath = L&quot;destination_copy.dat&quot;;
 
-    std::wcout &lt;&lt; L"=== АСИНХРОННОЕ КОПИРОВАНИЕ ФАЙЛА (OVERLAPPED + hEvent) ===" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;=== АСИНХРОННОЕ КОПИРОВАНИЕ ФАЙЛА (OVERLAPPED + hEvent) ===&quot; &lt;&lt; std::endl;
 
     // Проверяем наличие исходного файла. Если нет — создаем демонстрационный файл 1024 МБ (1 ГБ)
     WIN32_FIND_DATAW findData;
     HANDLE hFind = FindFirstFileW(srcPath, &amp;findData);
     if (hFind == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Создание тестового файла на 1024 МБ (1 ГБ)..." &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Создание тестового файла на 1024 МБ (1 ГБ)...&quot; &lt;&lt; std::endl;
         if (!CreateDummyFile(srcPath, 1024)) {
-            std::wcout &lt;&lt; L"Ошибка при создании тестового файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            std::wcout &lt;&lt; L&quot;Ошибка при создании тестового файла: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
             return 1;
         }
-        std::wcout &lt;&lt; L"Тестовый файл успешно создан." &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Тестовый файл успешно создан.&quot; &lt;&lt; std::endl;
     } else {
         FindClose(hFind);
     }
@@ -209,7 +118,7 @@ int main() {
         NULL
     );
     if (hSrc == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Не удалось открыть исходный файл: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Не удалось открыть исходный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
     }
 
@@ -224,19 +133,33 @@ int main() {
         NULL
     );
     if (hDst == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Не удалось создать целевой файл: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Не удалось создать целевой файл: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         CloseHandle(hSrc);
         return 1;
     }
 
     // Получаем полный размер файла
     LARGE_INTEGER fileSize;
-    GetFileSizeEx(hSrc, &amp;fileSize);
-    std::wcout &lt;&lt; L"Размер исходного файла: " &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L" МБ" &lt;&lt; std::endl;
+    if (!GetFileSizeEx(hSrc, &amp;fileSize)) {
+        std::wcout &lt;&lt; L&quot;Ошибка получения размера: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Размер исходного файла: &quot; &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L&quot; МБ&quot; &lt;&lt; std::endl;
 
     // 3. Создание событий для контроля завершения операций чтения и записи
     HANDLE hReadEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     HANDLE hWriteEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+    if (!hReadEvent || !hWriteEvent) {
+        std::wcout &lt;&lt; L&quot;Не удалось создать события: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        if (hReadEvent) CloseHandle(hReadEvent);
+        if (hWriteEvent) CloseHandle(hWriteEvent);
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
 
     char* buffer = new char[CHUNK_SIZE];
 
@@ -250,8 +173,9 @@ int main() {
 
     ULONGLONG currentOffset = 0;
     DWORD bytesTransferred = 0;
+    bool success = true;
 
-    std::wcout &lt;&lt; L"Запуск асинхронного копирования блоками по " &lt;&lt; (CHUNK_SIZE / 1024) &lt;&lt; L" КБ..." &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;Запуск асинхронного копирования блоками по &quot; &lt;&lt; (CHUNK_SIZE / 1024) &lt;&lt; L&quot; КБ...&quot; &lt;&lt; std::endl;
 
     while (currentOffset &lt; (ULONGLONG)fileSize.QuadPart) {
         DWORD bytesToRead = CHUNK_SIZE;
@@ -266,16 +190,28 @@ int main() {
 
         // Асинхронный вызов ReadFile
         BOOL readRet = ReadFile(hSrc, buffer, bytesToRead, NULL, &amp;ovRead);
-        if (!readRet &amp;&amp; GetLastError() != ERROR_IO_PENDING) {
-            std::wcout &lt;&lt; L"Ошибка при асинхронном чтении: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        DWORD readError = readRet ? ERROR_SUCCESS : GetLastError();
+        if (!readRet &amp;&amp; readError != ERROR_IO_PENDING) {
+            std::wcout &lt;&lt; L&quot;Ошибка при асинхронном чтении: &quot; &lt;&lt; readError &lt;&lt; std::endl;
+            success = false;
             break;
         }
 
         // Ожидаем завершения чтения через событие hEvent
-        WaitForSingleObject(hReadEvent, INFINITE);
-        GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, FALSE);
+        if (WaitForSingleObject(hReadEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hSrc, &amp;ovRead);
+            GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, FALSE)) {
+            std::wcout &lt;&lt; L&quot;Ошибка завершения чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            success = false;
+            break;
+        }
 
-        if (bytesTransferred == 0) break;
+        if (bytesTransferred == 0) { success = false; break; }
+        DWORD bytesRead = bytesTransferred;
 
         // Задаем смещение для записи
         ovWrite.Offset = ovRead.Offset;
@@ -284,24 +220,39 @@ int main() {
 
         // Асинхронный вызов WriteFile
         BOOL writeRet = WriteFile(hDst, buffer, bytesTransferred, NULL, &amp;ovWrite);
-        if (!writeRet &amp;&amp; GetLastError() != ERROR_IO_PENDING) {
-            std::wcout &lt;&lt; L"Ошибка при асинхронной записи: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        DWORD writeError = writeRet ? ERROR_SUCCESS : GetLastError();
+        if (!writeRet &amp;&amp; writeError != ERROR_IO_PENDING) {
+            std::wcout &lt;&lt; L&quot;Ошибка при асинхронной записи: &quot; &lt;&lt; writeError &lt;&lt; std::endl;
+            success = false;
             break;
         }
 
         // Ожидаем завершения записи через событие hEvent
-        WaitForSingleObject(hWriteEvent, INFINITE);
-        GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, FALSE);
+        if (WaitForSingleObject(hWriteEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hDst, &amp;ovWrite);
+            GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, FALSE) ||
+            bytesTransferred == 0 || bytesTransferred &gt; bytesRead) {
+            std::wcout &lt;&lt; L&quot;Ошибка завершения записи или неполный результат.&quot; &lt;&lt; std::endl;
+            success = false;
+            break;
+        }
 
         currentOffset += bytesTransferred;
 
         // Вывод прогресса в консоль
         double percent = ((double)currentOffset / fileSize.QuadPart) * 100.0;
-        std::wcout &lt;&lt; L"\rПрогресс копирования: " &lt;&lt; std::fixed &lt;&lt; std::setprecision(1) &lt;&lt; percent &lt;&lt; L"% ("
-                   &lt;&lt; (currentOffset / (1024 * 1024)) &lt;&lt; L" / " &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L" МБ)" &lt;&lt; std::flush;
+        std::wcout &lt;&lt; L&quot;\rПрогресс копирования: &quot; &lt;&lt; std::fixed &lt;&lt; std::setprecision(1) &lt;&lt; percent &lt;&lt; L&quot;% (&quot;
+                   &lt;&lt; (currentOffset / (1024 * 1024)) &lt;&lt; L&quot; / &quot; &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L&quot; МБ)&quot; &lt;&lt; std::flush;
     }
 
-    std::wcout &lt;&lt; L"\nКопирование успешно завершено!" &lt;&lt; std::endl;
+    if (success &amp;&amp; currentOffset == static_cast&lt;ULONGLONG&gt;(fileSize.QuadPart))
+        std::wcout &lt;&lt; L&quot;\nКопирование успешно завершено!&quot; &lt;&lt; std::endl;
+    else
+        std::wcout &lt;&lt; L&quot;\nКопирование не завершено; файл назначения может быть неполным.&quot; &lt;&lt; std::endl;
 
     // Освобождение ресурсов и закрытие дескрипторов
     CloseHandle(hReadEvent);
@@ -310,9 +261,9 @@ int main() {
     CloseHandle(hDst);
     delete[] buffer;
 
-    return 0;
+    return success &amp;&amp; currentOffset == static_cast&lt;ULONGLONG&gt;(fileSize.QuadPart) ? 0 : 1;
 }
-</code></pre><pre class="code-block code-clean" style="display:none"><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
@@ -320,12 +271,14 @@ int main() {
 
 const DWORD CHUNK_SIZE = 64 * 1024;
 
+
 bool CreateDummyFile(const wchar_t* path, DWORD sizeMB) {
     HANDLE hFile = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return false;
 
     LARGE_INTEGER liSize;
     liSize.QuadPart = (LONGLONG)sizeMB * 1024 * 1024;
+
 
     if (!SetFilePointerEx(hFile, liSize, NULL, FILE_BEGIN) || !SetEndOfFile(hFile)) {
         CloseHandle(hFile);
@@ -337,27 +290,29 @@ bool CreateDummyFile(const wchar_t* path, DWORD sizeMB) {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     _setmode(_fileno(stdout), _O_U8TEXT);
     #endif
 
-    const wchar_t* srcPath = L"source_large.dat";
-    const wchar_t* dstPath = L"destination_copy.dat";
+    const wchar_t* srcPath = L&quot;source_large.dat&quot;;
+    const wchar_t* dstPath = L&quot;destination_copy.dat&quot;;
 
-    std::wcout &lt;&lt; L"=== АСИНХРОННОЕ КОПИРОВАНИЕ ФАЙЛА (OVERLAPPED + hEvent) ===" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;=== АСИНХРОННОЕ КОПИРОВАНИЕ ФАЙЛА (OVERLAPPED + hEvent) ===&quot; &lt;&lt; std::endl;
+
 
     WIN32_FIND_DATAW findData;
     HANDLE hFind = FindFirstFileW(srcPath, &amp;findData);
     if (hFind == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Создание тестового файла на 1024 МБ (1 ГБ)..." &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Создание тестового файла на 1024 МБ (1 ГБ)...&quot; &lt;&lt; std::endl;
         if (!CreateDummyFile(srcPath, 1024)) {
-            std::wcout &lt;&lt; L"Ошибка при создании тестового файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            std::wcout &lt;&lt; L&quot;Ошибка при создании тестового файла: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
             return 1;
         }
-        std::wcout &lt;&lt; L"Тестовый файл успешно создан." &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Тестовый файл успешно создан.&quot; &lt;&lt; std::endl;
     } else {
         FindClose(hFind);
     }
+
 
     HANDLE hSrc = CreateFileW(
         srcPath,
@@ -369,9 +324,10 @@ int main() {
         NULL
     );
     if (hSrc == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Не удалось открыть исходный файл: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Не удалось открыть исходный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
     }
+
 
     HANDLE hDst = CreateFileW(
         dstPath,
@@ -383,17 +339,33 @@ int main() {
         NULL
     );
     if (hDst == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Не удалось создать целевой файл: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Не удалось создать целевой файл: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         CloseHandle(hSrc);
         return 1;
     }
 
+
     LARGE_INTEGER fileSize;
-    GetFileSizeEx(hSrc, &amp;fileSize);
-    std::wcout &lt;&lt; L"Размер исходного файла: " &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L" МБ" &lt;&lt; std::endl;
+    if (!GetFileSizeEx(hSrc, &amp;fileSize)) {
+        std::wcout &lt;&lt; L&quot;Ошибка получения размера: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Размер исходного файла: &quot; &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L&quot; МБ&quot; &lt;&lt; std::endl;
+
 
     HANDLE hReadEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     HANDLE hWriteEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+    if (!hReadEvent || !hWriteEvent) {
+        std::wcout &lt;&lt; L&quot;Не удалось создать события: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        if (hReadEvent) CloseHandle(hReadEvent);
+        if (hWriteEvent) CloseHandle(hWriteEvent);
+        CloseHandle(hSrc);
+        CloseHandle(hDst);
+        return 1;
+    }
 
     char* buffer = new char[CHUNK_SIZE];
 
@@ -407,8 +379,9 @@ int main() {
 
     ULONGLONG currentOffset = 0;
     DWORD bytesTransferred = 0;
+    bool success = true;
 
-    std::wcout &lt;&lt; L"Запуск асинхронного копирования блоками по " &lt;&lt; (CHUNK_SIZE / 1024) &lt;&lt; L" КБ..." &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;Запуск асинхронного копирования блоками по &quot; &lt;&lt; (CHUNK_SIZE / 1024) &lt;&lt; L&quot; КБ...&quot; &lt;&lt; std::endl;
 
     while (currentOffset &lt; (ULONGLONG)fileSize.QuadPart) {
         DWORD bytesToRead = CHUNK_SIZE;
@@ -416,42 +389,77 @@ int main() {
             bytesToRead = (DWORD)(fileSize.QuadPart - currentOffset);
         }
 
+
         ovRead.Offset = (DWORD)(currentOffset &amp; 0xFFFFFFFF);
         ovRead.OffsetHigh = (DWORD)(currentOffset &gt;&gt; 32);
         ResetEvent(hReadEvent);
 
+
         BOOL readRet = ReadFile(hSrc, buffer, bytesToRead, NULL, &amp;ovRead);
-        if (!readRet &amp;&amp; GetLastError() != ERROR_IO_PENDING) {
-            std::wcout &lt;&lt; L"Ошибка при асинхронном чтении: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        DWORD readError = readRet ? ERROR_SUCCESS : GetLastError();
+        if (!readRet &amp;&amp; readError != ERROR_IO_PENDING) {
+            std::wcout &lt;&lt; L&quot;Ошибка при асинхронном чтении: &quot; &lt;&lt; readError &lt;&lt; std::endl;
+            success = false;
             break;
         }
 
-        WaitForSingleObject(hReadEvent, INFINITE);
-        GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, FALSE);
 
-        if (bytesTransferred == 0) break;
+        if (WaitForSingleObject(hReadEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hSrc, &amp;ovRead);
+            GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hSrc, &amp;ovRead, &amp;bytesTransferred, FALSE)) {
+            std::wcout &lt;&lt; L&quot;Ошибка завершения чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+            success = false;
+            break;
+        }
+
+        if (bytesTransferred == 0) { success = false; break; }
+        DWORD bytesRead = bytesTransferred;
+
 
         ovWrite.Offset = ovRead.Offset;
         ovWrite.OffsetHigh = ovRead.OffsetHigh;
         ResetEvent(hWriteEvent);
 
+
         BOOL writeRet = WriteFile(hDst, buffer, bytesTransferred, NULL, &amp;ovWrite);
-        if (!writeRet &amp;&amp; GetLastError() != ERROR_IO_PENDING) {
-            std::wcout &lt;&lt; L"Ошибка при асинхронной записи: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        DWORD writeError = writeRet ? ERROR_SUCCESS : GetLastError();
+        if (!writeRet &amp;&amp; writeError != ERROR_IO_PENDING) {
+            std::wcout &lt;&lt; L&quot;Ошибка при асинхронной записи: &quot; &lt;&lt; writeError &lt;&lt; std::endl;
+            success = false;
             break;
         }
 
-        WaitForSingleObject(hWriteEvent, INFINITE);
-        GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, FALSE);
+
+        if (WaitForSingleObject(hWriteEvent, INFINITE) != WAIT_OBJECT_0) {
+            CancelIoEx(hDst, &amp;ovWrite);
+            GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, TRUE);
+            success = false;
+            break;
+        }
+        if (!GetOverlappedResult(hDst, &amp;ovWrite, &amp;bytesTransferred, FALSE) ||
+            bytesTransferred == 0 || bytesTransferred &gt; bytesRead) {
+            std::wcout &lt;&lt; L&quot;Ошибка завершения записи или неполный результат.&quot; &lt;&lt; std::endl;
+            success = false;
+            break;
+        }
 
         currentOffset += bytesTransferred;
 
+
         double percent = ((double)currentOffset / fileSize.QuadPart) * 100.0;
-        std::wcout &lt;&lt; L"\rПрогресс копирования: " &lt;&lt; std::fixed &lt;&lt; std::setprecision(1) &lt;&lt; percent &lt;&lt; L"% ("
-                   &lt;&lt; (currentOffset / (1024 * 1024)) &lt;&lt; L" / " &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L" МБ)" &lt;&lt; std::flush;
+        std::wcout &lt;&lt; L&quot;\rПрогресс копирования: &quot; &lt;&lt; std::fixed &lt;&lt; std::setprecision(1) &lt;&lt; percent &lt;&lt; L&quot;% (&quot;
+                   &lt;&lt; (currentOffset / (1024 * 1024)) &lt;&lt; L&quot; / &quot; &lt;&lt; (fileSize.QuadPart / (1024 * 1024)) &lt;&lt; L&quot; МБ)&quot; &lt;&lt; std::flush;
     }
 
-    std::wcout &lt;&lt; L"\nКопирование успешно завершено!" &lt;&lt; std::endl;
+    if (success &amp;&amp; currentOffset == static_cast&lt;ULONGLONG&gt;(fileSize.QuadPart))
+        std::wcout &lt;&lt; L&quot;\nКопирование успешно завершено!&quot; &lt;&lt; std::endl;
+    else
+        std::wcout &lt;&lt; L&quot;\nКопирование не завершено; файл назначения может быть неполным.&quot; &lt;&lt; std::endl;
+
 
     CloseHandle(hReadEvent);
     CloseHandle(hWriteEvent);
@@ -459,233 +467,488 @@ int main() {
     CloseHandle(hDst);
     delete[] buffer;
 
-    return 0;
+    return success &amp;&amp; currentOffset == static_cast&lt;ULONGLONG&gt;(fileSize.QuadPart) ? 0 : 1;
 }
-</code></pre></div>
-        <div class="run-box"><h3>Как запустить — задача 1</h3>
-<p><strong>Только Windows.</strong> Программа использует Win32 API (<code>windows.h</code>, <code>CreateFileW</code>, <code>OVERLAPPED</code>) — на Linux/macOS не компилируется и не запускается.</p>
-<pre class="cmd"><code>rem MSVC (Developer Command Prompt for VS):
-cl /EHsc /W4 task1_async_copy_overlapped.cpp
-rem MinGW-w64:
-g++ -O2 -o task1_async_copy_overlapped.exe task1_async_copy_overlapped.cpp
-rem Запуск из папки с exe (файлы создаются в текущей папке):
-task1_async_copy_overlapped.exe</code></pre>
-<p><strong>Файлы:</strong> входной файл заранее создавать не нужно. Если <code>source_large.dat</code> нет в текущей папке, программа сама создаёт его на 1024 МБ (1 ГБ) — содержимое нули, но под него нужно <strong>свободное место от 1 ГБ</strong>, а под копию <code>destination_copy.dat</code> — ещё 1 ГБ, то есть <strong>всего от 2 ГБ</strong>. Если <code>source_large.dat</code> уже есть, он используется как есть (любого размера и содержимого) и не пересоздаётся; <code>destination_copy.dat</code> при каждом запуске стирается и пишется заново (<code>CREATE_ALWAYS</code>).</p>
-<p><strong>Ожидаемый вывод:</strong> заголовок, «Размер исходного файла: 1024 МБ», затем строка прогресса, переписывающаяся в одну строку (0,0% … 100,0%), и «Копирование успешно завершено!». Копирование 1 ГБ блоками по 64 КБ — это 16 384 итераций; время зависит от диска (на SSD — секунды, на HDD — дольше).</p>
-<p><strong>Что сломается:</strong> нет 2 ГБ свободного места — ошибка создания файла с кодом <code>GetLastError()</code> (112 — диск переполнен) и выход с кодом 1; запуск не из своей папки — файлы создадутся в другой папке, а не рядом с exe; закрытие консоли во время работы — останется недописанный <code>destination_copy.dat</code>, при следующем запуске он просто перепишется.</p>
-<p><strong>Нюанс:</strong> несмотря на асинхронные вызовы, программа ждёт завершения каждого блока (<code>WaitForSingleObject</code>), поэтому чтение и запись идут строго по очереди — это демонстрация механизма, а не ускорение копирования.</p></div>
-      </div>
-    </div>
-
-    <div id="task2" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задача 2: Чтение MFT (резидентность vs нерезидентность)</div>
-        <span class="task-path">task2_mft_resident_theory.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-container"><div class="code-top-bar"><span>task2_mft_resident_theory.cpp</span><span class="code-toggle" role="group" aria-label="Вариант кода"><button type="button" class="toggle-btn active" onclick="toggleComments(this, false)">С комментариями</button><button type="button" class="toggle-btn" onclick="toggleComments(this, true)">Без комментариев</button></span><button class="copy-btn" onclick="copyCode(this)">Скопировать</button></div><pre class="code-block code-commented"><code>#include &lt;windows.h&gt;
-#include &lt;iostream&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task1_async_copy_overlapped.cpp /Fe:task1.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task1_async_copy_overlapped.cpp -o task1.exe</code></p><p>Создаёт тестовый исходный файл 1 ГБ, если он отсутствует, и копирует его блоками 64 КБ. Исходник называется source_large.dat, результат destination_copy.dat; существующий файл назначения перезаписывается.</p></div></div></section><section class="task-card" id="task2"><div class="task-header"><h2 class="task-title">Задание 2: Таблица записи MFT файла</h2><span class="task-path">task2_mft_resident_theory.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_mft_resident_theory.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная №3, задание 2: чтение записи MFT одного файла.
+// MSVC: cl /EHsc /utf-8 task2_mft_resident_theory.cpp
+// MinGW-w64: g++ -std=c++17 -municode task2_mft_resident_theory.cpp -o task2.exe
+// Запуск: task2.exe [папка_на_NTFS]  (обычно нужен терминал администратора).
+#include &lt;windows.h&gt;
+#include &lt;winioctl.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;vector&gt;
 
-// Функция анализа размещения файла в NTFS (резидентный в MFT vs нерезидентный с экстентами)
-void AnalyzeNtfsFileAllocation(const wchar_t* filePath, DWORD sizeInBytes) {
-    // Создаем тестовый файл нужного размера
-    HANDLE hFile = CreateFileW(
-        filePath,
-        GENERIC_READ | GENERIC_WRITE,
-        FILE_SHARE_READ,
-        NULL,
-        CREATE_ALWAYS,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
+// Дескрипторы и временный файл освобождаются также при ошибках.
+struct Handle {
+    HANDLE value = INVALID_HANDLE_VALUE;
+    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
+    Handle() = default;
+    Handle(const Handle&amp;) = delete;
+    Handle&amp; operator=(const Handle&amp;) = delete;
+};
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
 
-    if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка открытия файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-        return;
-    }
-
-    std::vector&lt;char&gt; buffer(sizeInBytes, 'X');
-    DWORD written = 0;
-    WriteFile(hFile, buffer.data(), sizeInBytes, &amp;written, NULL);
-
-    // Запрос цепочек кластеров (Data Runs / Extents) через FSCTL_GET_RETRIEVAL_POINTERS
-    STARTING_VCN_INPUT_BUFFER inputVcn;
-    inputVcn.StartingVcn.QuadPart = 0;
-
-    BYTE outBuf[1024];
-    DWORD bytesReturned = 0;
-
-    BOOL fsctlSuccess = DeviceIoControl(
-        hFile,
-        FSCTL_GET_RETRIEVAL_POINTERS,
-        &amp;inputVcn,
-        sizeof(inputVcn),
-        outBuf,
-        sizeof(outBuf),
-        &amp;bytesReturned,
-        NULL
-    );
-
-    std::wcout &lt;&lt; L"--------------------------------------------------" &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"Файл: " &lt;&lt; filePath &lt;&lt; L" (Размер: " &lt;&lt; sizeInBytes &lt;&lt; L" байт)" &lt;&lt; std::endl;
-
-    if (!fsctlSuccess) {
-        DWORD err = GetLastError();
-        if (err == ERROR_HANDLE_EOF) {
-            std::wcout &lt;&lt; L"Статус MFT: РЕЗИДЕНТНЫЙ ФАЙЛ (Resident Attribute $DATA)" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"  -&gt; Данные файла целиком хранятся внутри 1024-байтной записи MFT!" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"  -&gt; Файл не занимает отдельных кластеров на дисковом томе (Extents = 0)." &lt;&lt; std::endl;
-        } else {
-            std::wcout &lt;&lt; L"Ошибка FSCTL_GET_RETRIEVAL_POINTERS: " &lt;&lt; err &lt;&lt; std::endl;
-        }
-    } else {
-        RETRIEVAL_POINTERS_BUFFER* rp = reinterpret_cast&lt;RETRIEVAL_POINTERS_BUFFER*&gt;(outBuf);
-        std::wcout &lt;&lt; L"Статус MFT: НЕРЕЗИДЕНТНЫЙ ФАЙЛ (Non-Resident Attribute $DATA)" &lt;&lt; std::endl;
-        std::wcout &lt;&lt; L"  -&gt; Данные не поместились в MFT-запись и вынесены в отдельные кластеры тома." &lt;&lt; std::endl;
-        std::wcout &lt;&lt; L"  -&gt; Количество цепочек кластеров (Extents): " &lt;&lt; rp-&gt;ExtentCount &lt;&lt; std::endl;
-        for (DWORD i = 0; i &lt; rp-&gt;ExtentCount; ++i) {
-            std::wcout &lt;&lt; L"     Цепочка " &lt;&lt; i &lt;&lt; L": LCN = " &lt;&lt; rp-&gt;Extents[i].Lcn.QuadPart 
-                       &lt;&lt; L", NextVCN = " &lt;&lt; rp-&gt;Extents[i].NextVcn.QuadPart &lt;&lt; std::endl;
-        }
-    }
-
-    CloseHandle(hFile);
+// Читаем поля по смещениям, не предполагая выравнивание указателя.
+template&lt;class T&gt; bool ReadField(const BYTE* data, size_t size, size_t offset, T&amp; result) {
+    if (offset &gt; size || sizeof(T) &gt; size - offset) return false;
+    std::memcpy(&amp;result, data + offset, sizeof(T));
+    return true;
 }
 
-int main() {
-    #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
-    _setmode(_fileno(stdout), _O_U8TEXT);
-    #endif
+const wchar_t* AttributeName(DWORD type) {
+    switch (type) {
+    case 0x10: return L&quot;$STANDARD_INFORMATION&quot;;
+    case 0x20: return L&quot;$ATTRIBUTE_LIST&quot;;
+    case 0x30: return L&quot;$FILE_NAME&quot;;
+    case 0x40: return L&quot;$OBJECT_ID&quot;;
+    case 0x50: return L&quot;$SECURITY_DESCRIPTOR&quot;;
+    case 0x60: return L&quot;$VOLUME_NAME&quot;;
+    case 0x70: return L&quot;$VOLUME_INFORMATION&quot;;
+    case 0x80: return L&quot;$DATA&quot;;
+    case 0x90: return L&quot;$INDEX_ROOT&quot;;
+    case 0xa0: return L&quot;$INDEX_ALLOCATION&quot;;
+    case 0xb0: return L&quot;$BITMAP&quot;;
+    case 0xc0: return L&quot;$REPARSE_POINT&quot;;
+    case 0xd0: return L&quot;$EA_INFORMATION&quot;;
+    case 0xe0: return L&quot;$EA&quot;;
+    default: return L&quot;Другой атрибут&quot;;
+    }
+}
 
-    std::wcout &lt;&lt; L"=== АНАЛИЗ ЧТЕНИЯ MFT: РЕЗИДЕНТНЫЕ И НЕРЕЗИДЕНТНЫЕ ДАННЫЕ ===" &lt;&lt; std::endl;
+// Таблица строится по байтам настоящей записи, полученной от NTFS.
+bool PrintRecord(const BYTE* record, size_t length) {
+    if (length &lt; 24 || std::memcmp(record, &quot;FILE&quot;, 4) != 0) {
+        std::wcerr &lt;&lt; L&quot;Некорректная сигнатура или длина записи MFT.\n&quot;;
+        return false;
+    }
+    WORD first = 0, sequence = 0, flags = 0;
+    DWORD used = 0;
+    if (!ReadField(record, length, 16, sequence) || !ReadField(record, length, 20, first) ||
+        !ReadField(record, length, 22, flags) || !ReadField(record, length, 24, used) ||
+        used &gt; length || first &lt; 24 || first &gt;= used) {
+        std::wcerr &lt;&lt; L&quot;Некорректный заголовок записи MFT.\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; L&quot;Порядковый номер последовательности: &quot; &lt;&lt; sequence
+               &lt;&lt; L&quot;; флаги записи: 0x&quot; &lt;&lt; std::hex &lt;&lt; flags &lt;&lt; std::dec
+               &lt;&lt; L&quot;; занято в записи: &quot; &lt;&lt; used &lt;&lt; L&quot; / &quot; &lt;&lt; length &lt;&lt; L&quot; байт\n&quot;;
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;
+               &lt;&lt; L&quot;| Атрибут                 | Код   | ID   | Запись, Б  | Форма         | Данные, Б      |\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+    size_t pos = first;
+    bool hasAttributeList = false;
+    bool endMarker = false;
+    while (pos &lt; used) {
+        DWORD type = 0, attrLength = 0;
+        if (!ReadField(record, used, pos, type)) break;
+        if (type == 0xffffffff) { endMarker = true; break; }
+        if (!ReadField(record, used, pos + 4, attrLength) || attrLength &lt; 24 ||
+            attrLength &gt; used - pos) {
+            std::wcerr &lt;&lt; L&quot;Ошибка: повреждена длина атрибута MFT.\n&quot;;
+            return false;
+        }
+        BYTE nonresident = record[pos + 8];
+        WORD id = 0;
+        if (nonresident &gt; 1 || !ReadField(record, used, pos + 14, id)) return false;
+        ULONGLONG dataSize = 0;
+        if (nonresident) {
+            if (attrLength &lt; 64 || !ReadField(record, pos + attrLength, pos + 48, dataSize)) {
+                std::wcerr &lt;&lt; L&quot;Некорректный нерезидентный атрибут.\n&quot;;
+                return false;
+            }
+        } else {
+            DWORD residentSize = 0;
+            WORD valueOffset = 0;
+            if (!ReadField(record, pos + attrLength, pos + 16, residentSize) ||
+                !ReadField(record, pos + attrLength, pos + 20, valueOffset) ||
+                valueOffset &gt; attrLength || residentSize &gt; attrLength - valueOffset) {
+                std::wcerr &lt;&lt; L&quot;Некорректный резидентный атрибут.\n&quot;;
+                return false;
+            }
+            dataSize = residentSize;
+        }
+        std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; AttributeName(type)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(4) &lt;&lt; id
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attrLength
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13) &lt;&lt; (nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; dataSize &lt;&lt; L&quot; |\n&quot;;
+        hasAttributeList = hasAttributeList || type == 0x20;
+        pos += attrLength;
+    }
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+    if (!endMarker) { std::wcerr &lt;&lt; L&quot;Не найден конец списка атрибутов.\n&quot;; return false; }
+    if (hasAttributeList)
+        std::wcout &lt;&lt; L&quot;Есть $ATTRIBUTE_LIST: дополнительные записи MFT здесь не раскрыты.\n&quot;;
+    return true;
+}
 
-    // Сравнение 1: Маленький файл (200 байт — строго помещается в MFT)
-    AnalyzeNtfsFileAllocation(L"test_resident_200b.dat", 200);
+// Записываем указанное количество байтов в один и тот же файл.
+bool WriteSize(HANDLE file, DWORD size) {
+    LARGE_INTEGER zero = {};
+    if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
+    std::vector&lt;char&gt; block(64 * 1024, &#x27;A&#x27;);
+    DWORD total = 0;
+    while (total &lt; size) {
+        DWORD requested = (std::min)(static_cast&lt;DWORD&gt;(block.size()), size - total);
+        DWORD written = 0;
+        if (!WriteFile(file, block.data(), requested, &amp;written, nullptr) || written == 0) return false;
+        total += written;
+    }
+    return SetEndOfFile(file) &amp;&amp; FlushFileBuffers(file);
+}
 
-    // Сравнение 2: Большой файл (2500 байт — не помещается в 1 КБ запись MFT)
-    AnalyzeNtfsFileAllocation(L"test_nonresident_2500b.dat", 2500);
+bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
+                   const wchar_t* path, DWORD size) {
+    NTFS_FILE_RECORD_INPUT_BUFFER input = {};
+    input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
+    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
+    std::vector&lt;BYTE&gt; buffer(sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) + recordSize - 1);
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume, FSCTL_GET_NTFS_FILE_RECORD, &amp;input, sizeof(input),
+                         buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;returned, nullptr)) {
+        std::wcerr &lt;&lt; L&quot;FSCTL_GET_NTFS_FILE_RECORD: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return false;
+    }
+    if (returned &lt; headerSize) { std::wcerr &lt;&lt; L&quot;Ответ NTFS слишком короткий.\n&quot;; return false; }
+    auto* output = reinterpret_cast&lt;NTFS_FILE_RECORD_OUTPUT_BUFFER*&gt;(buffer.data());
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    if ((static_cast&lt;ULONGLONG&gt;(output-&gt;FileReferenceNumber.QuadPart) &amp; INDEX_MASK) != recordIndex) {
+        std::wcerr &lt;&lt; L&quot;NTFS вернула другую запись; вывод отменён.\n&quot;;
+        return false;
+    }
+    if (output-&gt;FileRecordLength &gt; returned - headerSize || output-&gt;FileRecordLength &gt; recordSize) {
+        std::wcerr &lt;&lt; L&quot;Некорректный размер записи в ответе NTFS.\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; L&quot;\nФайл: &quot; &lt;&lt; path &lt;&lt; L&quot;\nРазмер: &quot; &lt;&lt; size &lt;&lt; L&quot; байт (&quot;
+               &lt;&lt; (size / 1024) &lt;&lt; L&quot; КБ)\nНомер записи MFT: &quot; &lt;&lt; recordIndex &lt;&lt; L&quot;\n&quot;;
+    return PrintRecord(output-&gt;FileRecordBuffer, output-&gt;FileRecordLength);
+}
 
-    // Сравнение 3: Файл объемом 500 КБ (512 000 байт — нерезидентный массив данных)
-    AnalyzeNtfsFileAllocation(L"test_large_500kb.dat", 500 * 1024);
-
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    _setmode(_fileno(stderr), _O_U16TEXT);
+    if (argc &gt; 2) { std::wcerr &lt;&lt; L&quot;Использование: task2.exe [папка_на_NTFS]\n&quot;; return 1; }
+    wchar_t directory[MAX_PATH] = {};
+    if (argc == 2) {
+        DWORD n = GetFullPathNameW(argv[1], MAX_PATH, directory, nullptr);
+        if (!n || n &gt;= MAX_PATH) { std::wcerr &lt;&lt; L&quot;Неверный путь к папке.\n&quot;; return 1; }
+    } else {
+        DWORD n = GetTempPathW(MAX_PATH, directory);
+        if (!n || n &gt;= MAX_PATH) {
+            std::wcerr &lt;&lt; L&quot;Не удалось получить путь к временной папке.\n&quot;; return 1;
+        }
+    }
+    TemporaryFile temp;
+    if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось создать временный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    Handle file;
+    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file.value == INVALID_HANDLE_VALUE) {
+        std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    wchar_t root[MAX_PATH] = {}, fsName[MAX_PATH] = {}, volumeName[MAX_PATH] = {};
+    if (!GetVolumePathNameW(temp.path, root, MAX_PATH) ||
+        !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
+        std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    if (!GetVolumeNameForVolumeMountPointW(root, volumeName, MAX_PATH)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить имя тома: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    std::wstring volumePath = volumeName;
+    if (!volumePath.empty() &amp;&amp; volumePath.back() == L&#x27;\\&#x27;) volumePath.pop_back();
+    Handle volume;
+    volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               nullptr, OPEN_EXISTING, 0, nullptr);
+    if (volume.value == INVALID_HANDLE_VALUE) {
+        std::wcerr &lt;&lt; L&quot;Не удалось открыть том: &quot; &lt;&lt; GetLastError()
+                   &lt;&lt; L&quot;. Запустите терминал от администратора.\n&quot;; return 1;
+    }
+    NTFS_VOLUME_DATA_BUFFER info = {};
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_VOLUME_DATA, nullptr, 0,
+                         &amp;info, sizeof(info), &amp;returned, nullptr) ||
+        returned &lt; sizeof(info) || info.BytesPerFileRecordSegment == 0 ||
+        info.BytesPerFileRecordSegment &gt; 1024 * 1024) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить размер записи NTFS; код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить ID файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    ULONGLONG index = ((static_cast&lt;ULONGLONG&gt;(fileInfo.nFileIndexHigh) &lt;&lt; 32) |
+                        fileInfo.nFileIndexLow) &amp; INDEX_MASK;
+    const DWORD sizes[] = {400 * 1024, 2001 * 1024};
+    for (DWORD size : sizes) {
+        if (!WriteSize(file.value, size)) {
+            std::wcerr &lt;&lt; L&quot;Ошибка записи файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+        }
+        if (!PrintSnapshot(volume.value, info.BytesPerFileRecordSegment, index, temp.path, size)) return 1;
+    }
+    std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
 }
-</code></pre><pre class="code-block code-clean" style="display:none"><code>#include &lt;windows.h&gt;
-#include &lt;iostream&gt;
+</code></pre><pre class="code-clean" hidden><code>
+
+
+
+#include &lt;windows.h&gt;
+#include &lt;winioctl.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;algorithm&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;vector&gt;
 
-void AnalyzeNtfsFileAllocation(const wchar_t* filePath, DWORD sizeInBytes) {
-    HANDLE hFile = CreateFileW(
-        filePath,
-        GENERIC_READ | GENERIC_WRITE,
-        FILE_SHARE_READ,
-        NULL,
-        CREATE_ALWAYS,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
 
-    if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка открытия файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-        return;
-    }
+struct Handle {
+    HANDLE value = INVALID_HANDLE_VALUE;
+    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
+    Handle() = default;
+    Handle(const Handle&amp;) = delete;
+    Handle&amp; operator=(const Handle&amp;) = delete;
+};
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
 
-    std::vector&lt;char&gt; buffer(sizeInBytes, 'X');
-    DWORD written = 0;
-    WriteFile(hFile, buffer.data(), sizeInBytes, &amp;written, NULL);
 
-    STARTING_VCN_INPUT_BUFFER inputVcn;
-    inputVcn.StartingVcn.QuadPart = 0;
-
-    BYTE outBuf[1024];
-    DWORD bytesReturned = 0;
-
-    BOOL fsctlSuccess = DeviceIoControl(
-        hFile,
-        FSCTL_GET_RETRIEVAL_POINTERS,
-        &amp;inputVcn,
-        sizeof(inputVcn),
-        outBuf,
-        sizeof(outBuf),
-        &amp;bytesReturned,
-        NULL
-    );
-
-    std::wcout &lt;&lt; L"--------------------------------------------------" &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"Файл: " &lt;&lt; filePath &lt;&lt; L" (Размер: " &lt;&lt; sizeInBytes &lt;&lt; L" байт)" &lt;&lt; std::endl;
-
-    if (!fsctlSuccess) {
-        DWORD err = GetLastError();
-        if (err == ERROR_HANDLE_EOF) {
-            std::wcout &lt;&lt; L"Статус MFT: РЕЗИДЕНТНЫЙ ФАЙЛ (Resident Attribute $DATA)" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"  -&gt; Данные файла целиком хранятся внутри 1024-байтной записи MFT!" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"  -&gt; Файл не занимает отдельных кластеров на дисковом томе (Extents = 0)." &lt;&lt; std::endl;
-        } else {
-            std::wcout &lt;&lt; L"Ошибка FSCTL_GET_RETRIEVAL_POINTERS: " &lt;&lt; err &lt;&lt; std::endl;
-        }
-    } else {
-        RETRIEVAL_POINTERS_BUFFER* rp = reinterpret_cast&lt;RETRIEVAL_POINTERS_BUFFER*&gt;(outBuf);
-        std::wcout &lt;&lt; L"Статус MFT: НЕРЕЗИДЕНТНЫЙ ФАЙЛ (Non-Resident Attribute $DATA)" &lt;&lt; std::endl;
-        std::wcout &lt;&lt; L"  -&gt; Данные не поместились в MFT-запись и вынесены в отдельные кластеры тома." &lt;&lt; std::endl;
-        std::wcout &lt;&lt; L"  -&gt; Количество цепочек кластеров (Extents): " &lt;&lt; rp-&gt;ExtentCount &lt;&lt; std::endl;
-        for (DWORD i = 0; i &lt; rp-&gt;ExtentCount; ++i) {
-            std::wcout &lt;&lt; L"     Цепочка " &lt;&lt; i &lt;&lt; L": LCN = " &lt;&lt; rp-&gt;Extents[i].Lcn.QuadPart
-                       &lt;&lt; L", NextVCN = " &lt;&lt; rp-&gt;Extents[i].NextVcn.QuadPart &lt;&lt; std::endl;
-        }
-    }
-
-    CloseHandle(hFile);
+template&lt;class T&gt; bool ReadField(const BYTE* data, size_t size, size_t offset, T&amp; result) {
+    if (offset &gt; size || sizeof(T) &gt; size - offset) return false;
+    std::memcpy(&amp;result, data + offset, sizeof(T));
+    return true;
 }
 
-int main() {
-    #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
-    _setmode(_fileno(stdout), _O_U8TEXT);
-    #endif
+const wchar_t* AttributeName(DWORD type) {
+    switch (type) {
+    case 0x10: return L&quot;$STANDARD_INFORMATION&quot;;
+    case 0x20: return L&quot;$ATTRIBUTE_LIST&quot;;
+    case 0x30: return L&quot;$FILE_NAME&quot;;
+    case 0x40: return L&quot;$OBJECT_ID&quot;;
+    case 0x50: return L&quot;$SECURITY_DESCRIPTOR&quot;;
+    case 0x60: return L&quot;$VOLUME_NAME&quot;;
+    case 0x70: return L&quot;$VOLUME_INFORMATION&quot;;
+    case 0x80: return L&quot;$DATA&quot;;
+    case 0x90: return L&quot;$INDEX_ROOT&quot;;
+    case 0xa0: return L&quot;$INDEX_ALLOCATION&quot;;
+    case 0xb0: return L&quot;$BITMAP&quot;;
+    case 0xc0: return L&quot;$REPARSE_POINT&quot;;
+    case 0xd0: return L&quot;$EA_INFORMATION&quot;;
+    case 0xe0: return L&quot;$EA&quot;;
+    default: return L&quot;Другой атрибут&quot;;
+    }
+}
 
-    std::wcout &lt;&lt; L"=== АНАЛИЗ ЧТЕНИЯ MFT: РЕЗИДЕНТНЫЕ И НЕРЕЗИДЕНТНЫЕ ДАННЫЕ ===" &lt;&lt; std::endl;
 
-    AnalyzeNtfsFileAllocation(L"test_resident_200b.dat", 200);
+bool PrintRecord(const BYTE* record, size_t length) {
+    if (length &lt; 24 || std::memcmp(record, &quot;FILE&quot;, 4) != 0) {
+        std::wcerr &lt;&lt; L&quot;Некорректная сигнатура или длина записи MFT.\n&quot;;
+        return false;
+    }
+    WORD first = 0, sequence = 0, flags = 0;
+    DWORD used = 0;
+    if (!ReadField(record, length, 16, sequence) || !ReadField(record, length, 20, first) ||
+        !ReadField(record, length, 22, flags) || !ReadField(record, length, 24, used) ||
+        used &gt; length || first &lt; 24 || first &gt;= used) {
+        std::wcerr &lt;&lt; L&quot;Некорректный заголовок записи MFT.\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; L&quot;Порядковый номер последовательности: &quot; &lt;&lt; sequence
+               &lt;&lt; L&quot;; флаги записи: 0x&quot; &lt;&lt; std::hex &lt;&lt; flags &lt;&lt; std::dec
+               &lt;&lt; L&quot;; занято в записи: &quot; &lt;&lt; used &lt;&lt; L&quot; / &quot; &lt;&lt; length &lt;&lt; L&quot; байт\n&quot;;
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;
+               &lt;&lt; L&quot;| Атрибут                 | Код   | ID   | Запись, Б  | Форма         | Данные, Б      |\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+    size_t pos = first;
+    bool hasAttributeList = false;
+    bool endMarker = false;
+    while (pos &lt; used) {
+        DWORD type = 0, attrLength = 0;
+        if (!ReadField(record, used, pos, type)) break;
+        if (type == 0xffffffff) { endMarker = true; break; }
+        if (!ReadField(record, used, pos + 4, attrLength) || attrLength &lt; 24 ||
+            attrLength &gt; used - pos) {
+            std::wcerr &lt;&lt; L&quot;Ошибка: повреждена длина атрибута MFT.\n&quot;;
+            return false;
+        }
+        BYTE nonresident = record[pos + 8];
+        WORD id = 0;
+        if (nonresident &gt; 1 || !ReadField(record, used, pos + 14, id)) return false;
+        ULONGLONG dataSize = 0;
+        if (nonresident) {
+            if (attrLength &lt; 64 || !ReadField(record, pos + attrLength, pos + 48, dataSize)) {
+                std::wcerr &lt;&lt; L&quot;Некорректный нерезидентный атрибут.\n&quot;;
+                return false;
+            }
+        } else {
+            DWORD residentSize = 0;
+            WORD valueOffset = 0;
+            if (!ReadField(record, pos + attrLength, pos + 16, residentSize) ||
+                !ReadField(record, pos + attrLength, pos + 20, valueOffset) ||
+                valueOffset &gt; attrLength || residentSize &gt; attrLength - valueOffset) {
+                std::wcerr &lt;&lt; L&quot;Некорректный резидентный атрибут.\n&quot;;
+                return false;
+            }
+            dataSize = residentSize;
+        }
+        std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; AttributeName(type)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(4) &lt;&lt; id
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attrLength
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13) &lt;&lt; (nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; dataSize &lt;&lt; L&quot; |\n&quot;;
+        hasAttributeList = hasAttributeList || type == 0x20;
+        pos += attrLength;
+    }
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+    if (!endMarker) { std::wcerr &lt;&lt; L&quot;Не найден конец списка атрибутов.\n&quot;; return false; }
+    if (hasAttributeList)
+        std::wcout &lt;&lt; L&quot;Есть $ATTRIBUTE_LIST: дополнительные записи MFT здесь не раскрыты.\n&quot;;
+    return true;
+}
 
-    AnalyzeNtfsFileAllocation(L"test_nonresident_2500b.dat", 2500);
 
-    AnalyzeNtfsFileAllocation(L"test_large_500kb.dat", 500 * 1024);
+bool WriteSize(HANDLE file, DWORD size) {
+    LARGE_INTEGER zero = {};
+    if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
+    std::vector&lt;char&gt; block(64 * 1024, &#x27;A&#x27;);
+    DWORD total = 0;
+    while (total &lt; size) {
+        DWORD requested = (std::min)(static_cast&lt;DWORD&gt;(block.size()), size - total);
+        DWORD written = 0;
+        if (!WriteFile(file, block.data(), requested, &amp;written, nullptr) || written == 0) return false;
+        total += written;
+    }
+    return SetEndOfFile(file) &amp;&amp; FlushFileBuffers(file);
+}
 
+bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
+                   const wchar_t* path, DWORD size) {
+    NTFS_FILE_RECORD_INPUT_BUFFER input = {};
+    input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
+    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
+    std::vector&lt;BYTE&gt; buffer(sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) + recordSize - 1);
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume, FSCTL_GET_NTFS_FILE_RECORD, &amp;input, sizeof(input),
+                         buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;returned, nullptr)) {
+        std::wcerr &lt;&lt; L&quot;FSCTL_GET_NTFS_FILE_RECORD: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return false;
+    }
+    if (returned &lt; headerSize) { std::wcerr &lt;&lt; L&quot;Ответ NTFS слишком короткий.\n&quot;; return false; }
+    auto* output = reinterpret_cast&lt;NTFS_FILE_RECORD_OUTPUT_BUFFER*&gt;(buffer.data());
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    if ((static_cast&lt;ULONGLONG&gt;(output-&gt;FileReferenceNumber.QuadPart) &amp; INDEX_MASK) != recordIndex) {
+        std::wcerr &lt;&lt; L&quot;NTFS вернула другую запись; вывод отменён.\n&quot;;
+        return false;
+    }
+    if (output-&gt;FileRecordLength &gt; returned - headerSize || output-&gt;FileRecordLength &gt; recordSize) {
+        std::wcerr &lt;&lt; L&quot;Некорректный размер записи в ответе NTFS.\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; L&quot;\nФайл: &quot; &lt;&lt; path &lt;&lt; L&quot;\nРазмер: &quot; &lt;&lt; size &lt;&lt; L&quot; байт (&quot;
+               &lt;&lt; (size / 1024) &lt;&lt; L&quot; КБ)\nНомер записи MFT: &quot; &lt;&lt; recordIndex &lt;&lt; L&quot;\n&quot;;
+    return PrintRecord(output-&gt;FileRecordBuffer, output-&gt;FileRecordLength);
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    _setmode(_fileno(stderr), _O_U16TEXT);
+    if (argc &gt; 2) { std::wcerr &lt;&lt; L&quot;Использование: task2.exe [папка_на_NTFS]\n&quot;; return 1; }
+    wchar_t directory[MAX_PATH] = {};
+    if (argc == 2) {
+        DWORD n = GetFullPathNameW(argv[1], MAX_PATH, directory, nullptr);
+        if (!n || n &gt;= MAX_PATH) { std::wcerr &lt;&lt; L&quot;Неверный путь к папке.\n&quot;; return 1; }
+    } else {
+        DWORD n = GetTempPathW(MAX_PATH, directory);
+        if (!n || n &gt;= MAX_PATH) {
+            std::wcerr &lt;&lt; L&quot;Не удалось получить путь к временной папке.\n&quot;; return 1;
+        }
+    }
+    TemporaryFile temp;
+    if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось создать временный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    Handle file;
+    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file.value == INVALID_HANDLE_VALUE) {
+        std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    wchar_t root[MAX_PATH] = {}, fsName[MAX_PATH] = {}, volumeName[MAX_PATH] = {};
+    if (!GetVolumePathNameW(temp.path, root, MAX_PATH) ||
+        !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
+        std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    if (!GetVolumeNameForVolumeMountPointW(root, volumeName, MAX_PATH)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить имя тома: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    std::wstring volumePath = volumeName;
+    if (!volumePath.empty() &amp;&amp; volumePath.back() == L&#x27;\\&#x27;) volumePath.pop_back();
+    Handle volume;
+    volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               nullptr, OPEN_EXISTING, 0, nullptr);
+    if (volume.value == INVALID_HANDLE_VALUE) {
+        std::wcerr &lt;&lt; L&quot;Не удалось открыть том: &quot; &lt;&lt; GetLastError()
+                   &lt;&lt; L&quot;. Запустите терминал от администратора.\n&quot;; return 1;
+    }
+    NTFS_VOLUME_DATA_BUFFER info = {};
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_VOLUME_DATA, nullptr, 0,
+                         &amp;info, sizeof(info), &amp;returned, nullptr) ||
+        returned &lt; sizeof(info) || info.BytesPerFileRecordSegment == 0 ||
+        info.BytesPerFileRecordSegment &gt; 1024 * 1024) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить размер записи NTFS; код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
+        std::wcerr &lt;&lt; L&quot;Не удалось получить ID файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    ULONGLONG index = ((static_cast&lt;ULONGLONG&gt;(fileInfo.nFileIndexHigh) &lt;&lt; 32) |
+                        fileInfo.nFileIndexLow) &amp; INDEX_MASK;
+    const DWORD sizes[] = {400 * 1024, 2001 * 1024};
+    for (DWORD size : sizes) {
+        if (!WriteSize(file.value, size)) {
+            std::wcerr &lt;&lt; L&quot;Ошибка записи файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+        }
+        if (!PrintSnapshot(volume.value, info.BytesPerFileRecordSegment, index, temp.path, size)) return 1;
+    }
+    std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
 }
-</code></pre></div>
-        <div class="run-box"><h3>Как запустить — задача 2</h3>
-<p><strong>Только Windows и только том NTFS.</strong> <code>FSCTL_GET_RETRIEVAL_POINTERS</code> — запрос к драйверу NTFS; на FAT32/exFAT результат будет другим (другая ошибка, не <code>ERROR_HANDLE_EOF</code>).</p>
-<pre class="cmd"><code>rem MSVC (Developer Command Prompt for VS):
-cl /EHsc /W4 task2_mft_resident_theory.cpp
-rem MinGW-w64:
-g++ -O2 -o task2_mft_resident_theory.exe task2_mft_resident_theory.cpp
-rem Запуск из папки с exe:
-task2_mft_resident_theory.exe</code></pre>
-<p><strong>Файлы:</strong> заранее ничего создавать не нужно — программа сама создаёт в текущей папке три файла: <code>test_resident_200b.dat</code> (200 байт), <code>test_nonresident_2500b.dat</code> (2500 байт), <code>test_large_500kb.dat</code> (512 000 байт). Все три при каждом запуске стираются и создаются заново (<code>CREATE_ALWAYS</code>). Место на диске нужно мизерное (около 500 КБ).</p>
-<p><strong>Ожидаемый вывод:</strong> три блока. Для 200 байт — «Статус MFT: РЕЗИДЕНТНЫЙ ФАЙЛ», для 2500 байт и 500 КБ — «НЕРЕЗИДЕНТНЫЙ ФАЙЛ» с числом экстентов (обычно 1) и значениями LCN/NextVCN.</p>
-<p><strong>Что сломается:</strong> запуск на не-NTFS томе (флешка FAT32) — для маленького файла будет не «резидентный», а ошибка с другим кодом; сильно фрагментированный диск — экстентов больше одного, и это нормально; выходной буфер в программе всего 1024 байта, поэтому у очень фрагментированного файла список экстентов может не влезть.</p></div>
-      </div>
-    </div>
-
-    <div id="task3" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задача 3: Реальный физический размер файлов вне таблицы MFT</div>
-        <span class="task-path">task3_mft_physical_size.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-container"><div class="code-top-bar"><span>task3_mft_physical_size.cpp</span><span class="code-toggle" role="group" aria-label="Вариант кода"><button type="button" class="toggle-btn active" onclick="toggleComments(this, false)">С комментариями</button><button type="button" class="toggle-btn" onclick="toggleComments(this, true)">Без комментариев</button></span><button class="copy-btn" onclick="copyCode(this)">Скопировать</button></div><pre class="code-block code-commented"><code>#include &lt;windows.h&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task2_mft_resident_theory.cpp /Fe:task2.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_mft_resident_theory.cpp -o task2.exe</code></p><p>Создаёт один временный файл на указанном локальном NTFS-томе, записывает 400 КБ и затем 2001 КБ и после каждого изменения выводит атрибуты его реальной записи MFT. Обычно требуется запуск терминала от администратора. Запуск: task2.exe &quot;C:\папка&quot;; без аргумента используется временная папка. Файл после опыта удаляется.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Логический и выделенный размер</h2><span class="task-path">task3_mft_physical_size.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task3_mft_physical_size.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 
-void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
+bool investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
     HANDLE hFile = CreateFileW(
         fileName,
         GENERIC_READ | GENERIC_WRITE,
@@ -697,72 +960,77 @@ void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
     );
 
     if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка создания файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-        return;
+        std::wcout &lt;&lt; L&quot;Ошибка создания файла: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        return false;
     }
 
     char* buffer = new char[bytesToWrite];
-    memset(buffer, 'A', bytesToWrite);
+    memset(buffer, &#x27;A&#x27;, bytesToWrite);
 
     DWORD bytesWritten = 0;
-    WriteFile(hFile, buffer, bytesToWrite, &amp;bytesWritten, NULL);
+    BOOL writeOk = WriteFile(hFile, buffer, bytesToWrite, &amp;bytesWritten, NULL);
+    DWORD writeError = writeOk ? ERROR_SUCCESS : GetLastError();
     delete[] buffer;
+    if (!writeOk || bytesWritten != bytesToWrite) {
+        std::wcout &lt;&lt; L&quot;Ошибка или неполная запись: &quot; &lt;&lt; writeError &lt;&lt; std::endl;
+        CloseHandle(hFile);
+        return false;
+    }
 
-    // ПРЯМОЙ ПУТЬ: спрашиваем у самой NTFS, сколько места выделено под файл.
+    // Запрашиваем у файловой системы сведения о выделенном размере.
     // FILE_STANDARD_INFO.AllocationSize — это реальный выделенный размер:
-    // 0 для резидентного файла (данные лежат внутри записи MFT, кластеры не
-    // выделялись), для нерезидентного — число кластеров × размер кластера.
+    // Поле отражает выделение, сообщённое файловой системой. Его значение
+    // и связь с физическим объёмом зависят от файловой системы и типа файла.
     // Запрос делается по открытому хэндлу, до CloseHandle.
     FILE_STANDARD_INFO stdInfo = {};
     LONGLONG physicalSize = -1;
     if (GetFileInformationByHandleEx(hFile, FileStandardInfo, &amp;stdInfo, sizeof(stdInfo))) {
         physicalSize = stdInfo.AllocationSize.QuadPart;
     } else {
-        std::wcout &lt;&lt; L"Ошибка GetFileInformationByHandleEx: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Ошибка GetFileInformationByHandleEx: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hFile);
+        return false;
     }
 
     CloseHandle(hFile);
 
-    // ДЛЯ СРАВНЕНИЯ: ловушка GetCompressedFileSizeW.
-    // Несмотря на имя, для обычного (несжатого, не разреженного) файла она
-    // возвращает ЛОГИЧЕСКИЙ размер, как GetFileSize. Так написано в самой
-    // документации Microsoft: "If the file is not compressed or a sparse
-    // file, the value obtained is the actual file size, the same as the value
-    // returned by a call to GetFileSize". Реальный размер на диске она даёт
-    // только для сжатых и разреженных файлов. Поэтому старый вариант этой
-    // программы печатал 200 и 2000 вместо правильных 0 и 4096.
+    // Для обычного файла GetCompressedFileSizeW возвращает его размер;
+    // для сжатых и разреженных файлов значение имеет другой смысл.
     DWORD highSize = 0;
+    SetLastError(ERROR_SUCCESS);
     DWORD compressedSize = GetCompressedFileSizeW(fileName, &amp;highSize);
-    if (compressedSize == INVALID_FILE_SIZE &amp;&amp; GetLastError() != NO_ERROR) {
-        std::wcout &lt;&lt; L"Ошибка GetCompressedFileSizeW: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-    }
+    DWORD compressedError = compressedSize == INVALID_FILE_SIZE ? GetLastError() : ERROR_SUCCESS;
 
-    std::wcout &lt;&lt; L"Файл: " &lt;&lt; fileName &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  Записано данных (логический размер): " &lt;&lt; bytesToWrite &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  Занято на диске (физический размер, напрямую): " &lt;&lt; physicalSize &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  GetCompressedFileSizeW (для сравнения): " &lt;&lt; compressedSize &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"--------------------------------------------------" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;Файл: &quot; &lt;&lt; fileName &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;  Записано данных: &quot; &lt;&lt; bytesWritten &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;  AllocationSize (по данным файловой системы): &quot; &lt;&lt; physicalSize &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    if (compressedError == ERROR_SUCCESS) {
+        ULONGLONG fullSize = (static_cast&lt;ULONGLONG&gt;(highSize) &lt;&lt; 32) | compressedSize;
+        std::wcout &lt;&lt; L&quot;  GetCompressedFileSizeW: &quot; &lt;&lt; fullSize &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    } else std::wcout &lt;&lt; L&quot;  Ошибка GetCompressedFileSizeW: &quot; &lt;&lt; compressedError &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;--------------------------------------------------&quot; &lt;&lt; std::endl;
+    return compressedError == ERROR_SUCCESS;
 }
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     _setmode(_fileno(stdout), _O_U8TEXT);
     #endif
 
-    std::wcout &lt;&lt; L"=== ИССЛЕДОВАНИЕ ФИЗИЧЕСКОГО РАЗМЕРА ФАЙЛА ВНЕ ТАБЛИЦЫ MFT ===" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;=== ИССЛЕДОВАНИЕ ФИЗИЧЕСКОГО РАЗМЕРА ФАЙЛА ВНЕ ТАБЛИЦЫ MFT ===&quot; &lt;&lt; std::endl;
 
-    investigateFile(L"small_file.txt", 200);   // Кейс 1: 200 байт (резидентный в MFT)
-    investigateFile(L"large_file.txt", 2000); // Кейс 2: 2000 байт (нерезидентный)
+    bool smallOk = investigateFile(L&quot;small_file.txt&quot;, 200);
+    bool largeOk = investigateFile(L&quot;large_file.txt&quot;, 2000);
 
-    return 0;
+    return smallOk &amp;&amp; largeOk ? 0 : 1;
 }
-</code></pre><pre class="code-block code-clean" style="display:none"><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 
-void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
+bool investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
     HANDLE hFile = CreateFileW(
         fileName,
         GENERIC_READ | GENERIC_WRITE,
@@ -774,276 +1042,187 @@ void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
     );
 
     if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка создания файла: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-        return;
+        std::wcout &lt;&lt; L&quot;Ошибка создания файла: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        return false;
     }
 
     char* buffer = new char[bytesToWrite];
-    memset(buffer, 'A', bytesToWrite);
+    memset(buffer, &#x27;A&#x27;, bytesToWrite);
 
     DWORD bytesWritten = 0;
-    WriteFile(hFile, buffer, bytesToWrite, &amp;bytesWritten, NULL);
+    BOOL writeOk = WriteFile(hFile, buffer, bytesToWrite, &amp;bytesWritten, NULL);
+    DWORD writeError = writeOk ? ERROR_SUCCESS : GetLastError();
     delete[] buffer;
+    if (!writeOk || bytesWritten != bytesToWrite) {
+        std::wcout &lt;&lt; L&quot;Ошибка или неполная запись: &quot; &lt;&lt; writeError &lt;&lt; std::endl;
+        CloseHandle(hFile);
+        return false;
+    }
+
+
+
+
+
 
     FILE_STANDARD_INFO stdInfo = {};
     LONGLONG physicalSize = -1;
     if (GetFileInformationByHandleEx(hFile, FileStandardInfo, &amp;stdInfo, sizeof(stdInfo))) {
         physicalSize = stdInfo.AllocationSize.QuadPart;
     } else {
-        std::wcout &lt;&lt; L"Ошибка GetFileInformationByHandleEx: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        std::wcout &lt;&lt; L&quot;Ошибка GetFileInformationByHandleEx: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(hFile);
+        return false;
     }
 
     CloseHandle(hFile);
+
+
 
     DWORD highSize = 0;
+    SetLastError(ERROR_SUCCESS);
     DWORD compressedSize = GetCompressedFileSizeW(fileName, &amp;highSize);
-    if (compressedSize == INVALID_FILE_SIZE &amp;&amp; GetLastError() != NO_ERROR) {
-        std::wcout &lt;&lt; L"Ошибка GetCompressedFileSizeW: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
-    }
+    DWORD compressedError = compressedSize == INVALID_FILE_SIZE ? GetLastError() : ERROR_SUCCESS;
 
-    std::wcout &lt;&lt; L"Файл: " &lt;&lt; fileName &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  Записано данных (логический размер): " &lt;&lt; bytesToWrite &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  Занято на диске (физический размер, напрямую): " &lt;&lt; physicalSize &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"  GetCompressedFileSizeW (для сравнения): " &lt;&lt; compressedSize &lt;&lt; L" байт." &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"--------------------------------------------------" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;Файл: &quot; &lt;&lt; fileName &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;  Записано данных: &quot; &lt;&lt; bytesWritten &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;  AllocationSize (по данным файловой системы): &quot; &lt;&lt; physicalSize &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    if (compressedError == ERROR_SUCCESS) {
+        ULONGLONG fullSize = (static_cast&lt;ULONGLONG&gt;(highSize) &lt;&lt; 32) | compressedSize;
+        std::wcout &lt;&lt; L&quot;  GetCompressedFileSizeW: &quot; &lt;&lt; fullSize &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
+    } else std::wcout &lt;&lt; L&quot;  Ошибка GetCompressedFileSizeW: &quot; &lt;&lt; compressedError &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;--------------------------------------------------&quot; &lt;&lt; std::endl;
+    return compressedError == ERROR_SUCCESS;
 }
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     _setmode(_fileno(stdout), _O_U8TEXT);
     #endif
 
-    std::wcout &lt;&lt; L"=== ИССЛЕДОВАНИЕ ФИЗИЧЕСКОГО РАЗМЕРА ФАЙЛА ВНЕ ТАБЛИЦЫ MFT ===" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;=== ИССЛЕДОВАНИЕ ФИЗИЧЕСКОГО РАЗМЕРА ФАЙЛА ВНЕ ТАБЛИЦЫ MFT ===&quot; &lt;&lt; std::endl;
 
-    investigateFile(L"small_file.txt", 200);
-    investigateFile(L"large_file.txt", 2000);
+    bool smallOk = investigateFile(L&quot;small_file.txt&quot;, 200);
+    bool largeOk = investigateFile(L&quot;large_file.txt&quot;, 2000);
 
-    return 0;
+    return smallOk &amp;&amp; largeOk ? 0 : 1;
 }
-</code></pre></div>
-        <div class="run-box"><h3>Как запустить — задача 3</h3>
-<p><strong>Только Windows, том NTFS.</strong> Результат «0 байт на диске» возможен только в NTFS с резидентными атрибутами; на FAT32/exFAT маленький файл займёт целый кластер.</p>
-<pre class="cmd"><code>rem MSVC (Developer Command Prompt for VS):
-cl /EHsc /W4 task3_mft_physical_size.cpp
-rem MinGW-w64:
-g++ -O2 -o task3_mft_physical_size.exe task3_mft_physical_size.cpp
-rem Запуск из папки с exe:
-task3_mft_physical_size.exe</code></pre>
-<p><strong>Файлы:</strong> заранее ничего создавать не нужно — программа сама создаёт в текущей папке <code>small_file.txt</code> (200 байт символа 'A') и <code>large_file.txt</code> (2000 байт символа 'A'), оба при каждом запуске стираются и создаются заново (<code>CREATE_ALWAYS</code>).</p>
-<p><strong>Ожидаемый вывод:</strong> <code>small_file.txt</code> — записано 200 байт, занято на диске (напрямую) <strong>0 байт</strong>, GetCompressedFileSizeW — 200 байт; <code>large_file.txt</code> — записано 2000 байт, занято на диске (напрямую) <strong>4096 байт</strong> (один кластер 4 КБ при стандартном форматировании NTFS), GetCompressedFileSizeW — 2000 байт. Именно строка «для сравнения» и показывает ловушку: для обычных файлов GetCompressedFileSizeW возвращает логический размер.</p>
-<p><strong>Что сломается / изменится:</strong> если том отформатирован с другим размером кластера (например, 8 КБ), второй файл займёт 8192 байт вместо 4096 — это не ошибка программы, а свойство тома; на сжатом томе NTFS числа тоже будут другими; если убрать строку «для сравнения», ловушка перестанет быть видна, но правильные числа (0 и 4096) останутся — они берутся из AllocationSize, а не из GetCompressedFileSizeW.</p></div>
-      </div>
-    </div>
-
-    <div id="task4" class="task-card">
-      <div class="task-header">
-        <div class="task-title">Задача 4: Эффект блокировки потока при синхронном I/O</div>
-        <span class="task-path">task4_sync_blocking_demo.cpp</span>
-      </div>
-      <div class="task-body">
-        <div class="code-container"><div class="code-top-bar"><span>task4_sync_blocking_demo.cpp</span><span class="code-toggle" role="group" aria-label="Вариант кода"><button type="button" class="toggle-btn active" onclick="toggleComments(this, false)">С комментариями</button><button type="button" class="toggle-btn" onclick="toggleComments(this, true)">Без комментариев</button></span><button class="copy-btn" onclick="copyCode(this)">Скопировать</button></div><pre class="code-block code-commented"><code>#include &lt;windows.h&gt;
-#include &lt;iostream&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task3_mft_physical_size.cpp /Fe:task3.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task3_mft_physical_size.cpp -o task3.exe</code></p><p>Создаёт small_file.txt и large_file.txt размером 200 и 2000 байт в рабочей папке. Эти имена перезаписываются при повторном запуске.</p></div></div></section><section class="task-card" id="task4"><div class="task-header"><h2 class="task-title">Задание 4: Синхронное чтение и тики</h2><span class="task-path">task4_sync_blocking_demo.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task4_sync_blocking_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
+#include &lt;conio.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
 
-int main() {
-    #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
-    _setmode(_fileno(stdout), _O_U8TEXT);
-    #endif
-
-    std::wcout &lt;&lt; L"=== ТЕСТ СИНХРОННОЙ БЛОКИРОВКИ ПОТОКА ПРИ ВВОДЕ-ВЫВОДЕ ===" &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"Для начала эксперимента нажмите [Enter]...";
-    std::cin.get();
-
-    const wchar_t* filePath = L"heavy_test_file.tmp";
-
-    // Проверяем наличие файла. Если нет — создаем файл размером 256 МБ
-    HANDLE hCheck = CreateFileW(filePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (hCheck == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Создание демонстрационного файла 256 МБ для эмуляции нагрузки..." &lt;&lt; std::endl;
-        HANDLE hNew = CreateFileW(filePath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (hNew != INVALID_HANDLE_VALUE) {
-            LARGE_INTEGER sz;
-            sz.QuadPart = 256LL * 1024 * 1024;
-            SetFilePointerEx(hNew, sz, NULL, FILE_BEGIN);
-            SetEndOfFile(hNew);
-            CloseHandle(hNew);
-        }
-    } else {
-        CloseHandle(hCheck);
-    }
-
-    HANDLE hFile = CreateFileW(
-        filePath,
-        GENERIC_READ,
-        FILE_SHARE_READ,
-        NULL,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
-
-    if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка открытия файла! Код: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (argc != 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task4.exe \&quot;путь к большому файлу\&quot;\n&quot;;
         return 1;
     }
-
-    DWORD bufferSize = 64 * 1024 * 1024; // Буфер 64 МБ
-    char* buffer = new char[bufferSize];
-    DWORD bytesRead = 0;
-
-    std::wcout &lt;&lt; L"Начинаем процесс: поток эмулирует работу интерфейса (выводит тики таймера)..." &lt;&lt; std::endl;
-    Sleep(1000);
-
-    for (int i = 1; i &lt;= 10; i++) {
-        std::wcout &lt;&lt; L"Интерфейс: Тик " &lt;&lt; i &lt;&lt; L" [Поток активен, State: Running]" &lt;&lt; std::endl;
-        Sleep(500); // Имитация обработки событий пользовательского интерфейса
-
-        if (i == 5) {
-            std::wcout &lt;&lt; L"\n!!! ВНИМАНИЕ: Вызываем синхронный ReadFile() на 64 МБ!" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"!!! Поток переходит в ядре в состояние Waiting (заблокирован драйвером)." &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"!!! В этот момент GUI-окно программы зависает ('Не отвечает')...\n" &lt;&lt; std::endl;
-
-            // Синхронный вызов. Текущий поток приостанавливается планировщиком Windows
-            ReadFile(hFile, buffer, bufferSize, &amp;bytesRead, NULL);
-
-            std::wcout &lt;&lt; L"!!! ReadFile() завершился! Прочитано " &lt;&lt; (bytesRead / (1024 * 1024))
-                       &lt;&lt; L" МБ. Поток разблокирован и вернулся к выполнению.\n" &lt;&lt; std::endl;
+    std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
+    int tick = 0;
+    for (;;) {
+        std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;
+        // В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.
+        for (int i = 0; i &lt; 10; ++i) {
+            if (_kbhit()) {
+                int key = _getch();
+                if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
+                if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
+                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (file == INVALID_HANDLE_VALUE) {
+                        std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+                        break;
+                    }
+                    std::vector&lt;char&gt; buffer(8 * 1024 * 1024);
+                    DWORD read = 0;
+                    ULONGLONG total = 0;
+                    bool ok = true;
+                    LARGE_INTEGER freq, start, end;
+                    QueryPerformanceFrequency(&amp;freq);
+                    QueryPerformanceCounter(&amp;start);
+                    std::wcout &lt;&lt; L&quot;Читаем файл синхронно; тики этого потока приостановлены.\n&quot;;
+                    for (;;) {
+                        if (!ReadFile(file, buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;read, nullptr)) {
+                            std::wcout &lt;&lt; L&quot;Ошибка чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+                            ok = false;
+                            break;
+                        }
+                        if (!read) break;
+                        total += read;
+                    }
+                    QueryPerformanceCounter(&amp;end);
+                    CloseHandle(file);
+                    std::wcout &lt;&lt; (ok ? L&quot;Прочитано &quot; : L&quot;До ошибки прочитано &quot;) &lt;&lt; total
+                               &lt;&lt; L&quot; байт за &quot; &lt;&lt; 1000.0 * (end.QuadPart - start.QuadPart) / freq.QuadPart
+                               &lt;&lt; L&quot; мс. Длительность зависит от диска и кэша.\n&quot;;
+                    break;
+                }
+            }
+            Sleep(50);
         }
     }
-
-    std::wcout &lt;&lt; L"Эксперимент окончен." &lt;&lt; std::endl;
-
-    CloseHandle(hFile);
-    delete[] buffer;
-
-    return 0;
 }
-</code></pre><pre class="code-block code-clean" style="display:none"><code>#include &lt;windows.h&gt;
-#include &lt;iostream&gt;
+</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
+#include &lt;conio.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
 
-int main() {
-    #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
-    _setmode(_fileno(stdout), _O_U8TEXT);
-    #endif
-
-    std::wcout &lt;&lt; L"=== ТЕСТ СИНХРОННОЙ БЛОКИРОВКИ ПОТОКА ПРИ ВВОДЕ-ВЫВОДЕ ===" &lt;&lt; std::endl;
-    std::wcout &lt;&lt; L"Для начала эксперимента нажмите [Enter]...";
-    std::cin.get();
-
-    const wchar_t* filePath = L"heavy_test_file.tmp";
-
-    HANDLE hCheck = CreateFileW(filePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (hCheck == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Создание демонстрационного файла 256 МБ для эмуляции нагрузки..." &lt;&lt; std::endl;
-        HANDLE hNew = CreateFileW(filePath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (hNew != INVALID_HANDLE_VALUE) {
-            LARGE_INTEGER sz;
-            sz.QuadPart = 256LL * 1024 * 1024;
-            SetFilePointerEx(hNew, sz, NULL, FILE_BEGIN);
-            SetEndOfFile(hNew);
-            CloseHandle(hNew);
-        }
-    } else {
-        CloseHandle(hCheck);
-    }
-
-    HANDLE hFile = CreateFileW(
-        filePath,
-        GENERIC_READ,
-        FILE_SHARE_READ,
-        NULL,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
-
-    if (hFile == INVALID_HANDLE_VALUE) {
-        std::wcout &lt;&lt; L"Ошибка открытия файла! Код: " &lt;&lt; GetLastError() &lt;&lt; std::endl;
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (argc != 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task4.exe \&quot;путь к большому файлу\&quot;\n&quot;;
         return 1;
     }
+    std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
+    int tick = 0;
+    for (;;) {
+        std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;
 
-    DWORD bufferSize = 64 * 1024 * 1024;
-    char* buffer = new char[bufferSize];
-    DWORD bytesRead = 0;
-
-    std::wcout &lt;&lt; L"Начинаем процесс: поток эмулирует работу интерфейса (выводит тики таймера)..." &lt;&lt; std::endl;
-    Sleep(1000);
-
-    for (int i = 1; i &lt;= 10; i++) {
-        std::wcout &lt;&lt; L"Интерфейс: Тик " &lt;&lt; i &lt;&lt; L" [Поток активен, State: Running]" &lt;&lt; std::endl;
-        Sleep(500);
-
-        if (i == 5) {
-            std::wcout &lt;&lt; L"\n!!! ВНИМАНИЕ: Вызываем синхронный ReadFile() на 64 МБ!" &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"!!! Поток переходит в ядре в состояние Waiting (заблокирован драйвером)." &lt;&lt; std::endl;
-            std::wcout &lt;&lt; L"!!! В этот момент GUI-окно программы зависает ('Не отвечает')...\n" &lt;&lt; std::endl;
-
-            ReadFile(hFile, buffer, bufferSize, &amp;bytesRead, NULL);
-
-            std::wcout &lt;&lt; L"!!! ReadFile() завершился! Прочитано " &lt;&lt; (bytesRead / (1024 * 1024))
-                       &lt;&lt; L" МБ. Поток разблокирован и вернулся к выполнению.\n" &lt;&lt; std::endl;
+        for (int i = 0; i &lt; 10; ++i) {
+            if (_kbhit()) {
+                int key = _getch();
+                if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
+                if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
+                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (file == INVALID_HANDLE_VALUE) {
+                        std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+                        break;
+                    }
+                    std::vector&lt;char&gt; buffer(8 * 1024 * 1024);
+                    DWORD read = 0;
+                    ULONGLONG total = 0;
+                    bool ok = true;
+                    LARGE_INTEGER freq, start, end;
+                    QueryPerformanceFrequency(&amp;freq);
+                    QueryPerformanceCounter(&amp;start);
+                    std::wcout &lt;&lt; L&quot;Читаем файл синхронно; тики этого потока приостановлены.\n&quot;;
+                    for (;;) {
+                        if (!ReadFile(file, buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;read, nullptr)) {
+                            std::wcout &lt;&lt; L&quot;Ошибка чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+                            ok = false;
+                            break;
+                        }
+                        if (!read) break;
+                        total += read;
+                    }
+                    QueryPerformanceCounter(&amp;end);
+                    CloseHandle(file);
+                    std::wcout &lt;&lt; (ok ? L&quot;Прочитано &quot; : L&quot;До ошибки прочитано &quot;) &lt;&lt; total
+                               &lt;&lt; L&quot; байт за &quot; &lt;&lt; 1000.0 * (end.QuadPart - start.QuadPart) / freq.QuadPart
+                               &lt;&lt; L&quot; мс. Длительность зависит от диска и кэша.\n&quot;;
+                    break;
+                }
+            }
+            Sleep(50);
         }
     }
-
-    std::wcout &lt;&lt; L"Эксперимент окончен." &lt;&lt; std::endl;
-
-    CloseHandle(hFile);
-    delete[] buffer;
-
-    return 0;
 }
-</code></pre></div>
-        <div class="run-box"><h3>Как запустить — задача 4</h3>
-<p><strong>Только Windows.</strong> Программа использует Win32 API и консольный ввод; запускать из терминала (cmd/PowerShell), а не двойным кликом, иначе окно закроется после завершения.</p>
-<pre class="cmd"><code>rem MSVC (Developer Command Prompt for VS):
-cl /EHsc /W4 task4_sync_blocking_demo.cpp
-rem MinGW-w64:
-g++ -O2 -o task4_sync_blocking_demo.exe task4_sync_blocking_demo.cpp
-rem Запуск из папки с exe:
-task4_sync_blocking_demo.exe</code></pre>
-<p><strong>Интерактивный запуск:</strong> программа сразу ждёт нажатия <strong>[Enter]</strong> (<code>std::cin.get()</code>) — без этого тики не начнутся. Дальше ничего нажимать не нужно: тики идут сами, блокировка случается автоматически на тике 5.</p>
-<p><strong>Файлы:</strong> заранее ничего создавать не нужно. Если <code>heavy_test_file.tmp</code> нет в текущей папке, программа сама создаёт его на 256 МБ (нули, быстрым способом через <code>SetEndOfFile</code>) — нужно <strong>256 МБ свободного места</strong>. Если файл уже есть, он используется как есть. Дополнительно программа выделяет буфер чтения на <strong>64 МБ оперативной памяти</strong>.</p>
-<p><strong>Ожидаемый вывод:</strong> тики 1–4 раз в ~0,5 с, на тике 5 — предупреждения и пауза (поток заблокирован в <code>ReadFile</code> на 64 МБ), затем «ReadFile() завершился! Прочитано 64 МБ», тики 6–10 и «Эксперимент окончен.».</p>
-<p><strong>Что сломается / изменится:</strong> на быстром NVMe SSD с тёплым кэшем файл из нулей может прочитаться за миллисекунды — пауза будет почти незаметна, и это нормально: эффект ярче всего на HDD или при холодном кэше; если нет 256 МБ на диске, создание файла молча не удастся, и программа выйдет с ошибкой открытия и кодом 1.</p></div>
-      </div>
-    </div>
-
-  </main>
-
-  <footer>
-    Лабораторная работа №3 • Системное программирование C++ и Win32 API • 2026
-  </footer>
-
-  <script>
-    function toggleComments(btn, showClean) {
-      const container = btn.closest('.code-container');
-      const commented = container.querySelector('.code-commented');
-      const clean = container.querySelector('.code-clean');
-      commented.style.display = showClean ? 'none' : '';
-      clean.style.display = showClean ? '' : 'none';
-      container.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
-    }
-    function copyCode(btn) {
-      const container = btn.closest('.code-container');
-      const pre = Array.from(container.querySelectorAll('pre.code-block')).find(p => p.style.display !== 'none');
-      const text = pre.innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const originalText = btn.innerText;
-        btn.innerText = 'Скопировано!';
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.innerText = originalText;
-          btn.classList.remove('copied');
-        }, 2000);
-      });
-    }
-  </script>
-
-</body>
-</html>
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task4_sync_blocking_demo.cpp /Fe:task4.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task4_sync_blocking_demo.cpp -o task4.exe</code></p><p>Запуск: task4.exe &quot;C:\путь к большому файлу&quot;. Нажмите R, чтобы прочитать существующий файл, и Q, чтобы завершить работу. Тики идут в том же потоке и прекращаются на время чтения.</p></div></div></section></main><footer>Учебные материалы по C++ и Windows API</footer><script>
+document.querySelectorAll('.task-card').forEach(card=>{const a=card.querySelector('.code-with'),b=card.querySelector('.code-clean');if(!a)return;card.querySelectorAll('[data-show]').forEach(x=>x.addEventListener('click',()=>{a.hidden=x.dataset.show!=='with';b.hidden=!a.hidden;card.querySelectorAll('[data-show]').forEach(y=>{y.classList.toggle('active',y===x);y.setAttribute('aria-pressed',String(y===x));});}));card.querySelector('.copy-btn').addEventListener('click',async ev=>{const t=(a.hidden?b:a).querySelector('code').textContent;try{await navigator.clipboard.writeText(t)}catch(_){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok){ev.target.textContent='Выделите код вручную';return;}}ev.target.textContent='Скопировано';setTimeout(()=>ev.target.textContent='Скопировать',1800);});});
+</script></body></html>

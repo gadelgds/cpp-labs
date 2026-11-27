@@ -45,7 +45,11 @@ int main() {
     memcpy(&fillData[targetOffset], secretMessage.c_str(), secretMessage.length());
 
     DWORD bytesWritten = 0;
-    WriteFile(hFile, fillData.data(), totalFileSize, &bytesWritten, NULL);
+    if (!WriteFile(hFile, fillData.data(), totalFileSize, &bytesWritten, NULL) || bytesWritten != totalFileSize) {
+        std::cout << "Ошибка или неполная запись файла." << std::endl;
+        CloseHandle(hFile);
+        return 1;
+    }
 
     // 3. Создаем объект проекции файла (File Mapping Object)
     HANDLE hMapping = CreateFileMappingW(

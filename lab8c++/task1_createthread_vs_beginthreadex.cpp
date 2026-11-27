@@ -11,6 +11,7 @@
 #include <psapi.h>     // GetProcessMemoryInfo
 #include <iostream>
 #include <cstring>     // strtok, strcpy
+#include <cerrno>
 
 // Сколько потоков создать всего.
 const int THREAD_COUNT = 10000;
@@ -22,7 +23,7 @@ const int STRTOK_CALLS = 100;
 const char* TEST_STRING = "один,два,три;четыре пять:шесть";
 
 // Функция потока: многократно разбирает копию тестовой строки.
-DWORD WINAPI WorkerThread(LPVOID /* param */)
+void RunWork()
 {
     char buffer[128];
     for (int i = 0; i < STRTOK_CALLS; ++i) {
@@ -36,12 +37,13 @@ DWORD WINAPI WorkerThread(LPVOID /* param */)
             token = strtok(nullptr, ",;: ");
         }
     }
-    return 0;
 }
 
+DWORD WINAPI WorkerThread(LPVOID) { RunWork(); return 0; }
+unsigned __stdcall CrtWorkerThread(void*) { RunWork(); return 0; }
+
 // Печатает текущее потребление памяти процесса.
-// PrivateUsage — память, занятая только этим процессом (то, что
-// видно в диспетчере задач как Private Bytes в столбце "Память").
+// PrivateUsage — частный committed-объём процесса (Private Bytes).
 // WorkingSetSize — память, реально находящаяся в ОЗУ сейчас.
 void PrintMemory(const char* label)
 {
@@ -79,23 +81,20 @@ int main(int argc, char* argv[])
         HANDLE hThread = nullptr;
 
         if (useBeginThreadEx) {
-            // _beginthreadex: поток с инициализацией CRT.
-            // Сигнатура WorkerThread приводится к типу _beginthreadex.
+            // Отдельная функция с точной сигнатурой, требуемой _beginthreadex.
             uintptr_t h = _beginthreadex(
-                nullptr, 0,
-                reinterpret_cast<unsigned (__stdcall*)(void*)>(WorkerThread),
-                nullptr, 0, nullptr);
+                nullptr, 0, CrtWorkerThread, nullptr, 0, nullptr);
             hThread = reinterpret_cast<HANDLE>(h);
         }
         else {
-            // CreateThread: «голый» поток Windows без CRT-состояния.
+            // CreateThread: нативное создание потока Windows.
             hThread = CreateThread(
                 nullptr, 0, WorkerThread, nullptr, 0, nullptr);
         }
 
         if (hThread == nullptr) {
-            std::cout << "Ошибка создания потока №" << i
-                      << ", код " << GetLastError() << std::endl;
+            std::cout << "Ошибка создания потока №" << i << ", код "
+                      << (useBeginThreadEx ? static_cast<unsigned long>(errno) : GetLastError()) << std::endl;
             return 1;
         }
 
@@ -113,8 +112,8 @@ int main(int argc, char* argv[])
     std::cout << "Создано потоков всего: " << THREAD_COUNT << std::endl;
     PrintMemory("Финиш:  ");
     std::cout << "Сравните PrivateUsage на старте и на финише." << std::endl;
-    std::cout << "С CreateThread PrivateUsage заметно растёт, "
-              << "с _beginthreadex — почти не меняется." << std::endl;
+    std::cout << "Сравните измерения двух отдельных запусков. Результат зависит от CRT и системы; "
+              << "рост PrivateUsage сам по себе не доказывает утечку." << std::endl;
 
     return 0;
 }

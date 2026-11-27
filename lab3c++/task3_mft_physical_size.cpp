@@ -3,7 +3,7 @@
 #include <io.h>
 #include <fcntl.h>
 
-void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
+bool investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
     HANDLE hFile = CreateFileW(
         fileName,
         GENERIC_READ | GENERIC_WRITE,
@@ -16,20 +16,26 @@ void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
 
     if (hFile == INVALID_HANDLE_VALUE) {
         std::wcout << L"Ошибка создания файла: " << GetLastError() << std::endl;
-        return;
+        return false;
     }
 
     char* buffer = new char[bytesToWrite];
     memset(buffer, 'A', bytesToWrite);
 
     DWORD bytesWritten = 0;
-    WriteFile(hFile, buffer, bytesToWrite, &bytesWritten, NULL);
+    BOOL writeOk = WriteFile(hFile, buffer, bytesToWrite, &bytesWritten, NULL);
+    DWORD writeError = writeOk ? ERROR_SUCCESS : GetLastError();
     delete[] buffer;
+    if (!writeOk || bytesWritten != bytesToWrite) {
+        std::wcout << L"Ошибка или неполная запись: " << writeError << std::endl;
+        CloseHandle(hFile);
+        return false;
+    }
 
-    // ПРЯМОЙ ПУТЬ: спрашиваем у самой NTFS, сколько места выделено под файл.
+    // Запрашиваем у файловой системы сведения о выделенном размере.
     // FILE_STANDARD_INFO.AllocationSize — это реальный выделенный размер:
-    // 0 для резидентного файла (данные лежат внутри записи MFT, кластеры не
-    // выделялись), для нерезидентного — число кластеров × размер кластера.
+    // Поле отражает выделение, сообщённое файловой системой. Его значение
+    // и связь с физическим объёмом зависят от файловой системы и типа файла.
     // Запрос делается по открытому хэндлу, до CloseHandle.
     FILE_STANDARD_INFO stdInfo = {};
     LONGLONG physicalSize = -1;
@@ -37,29 +43,28 @@ void investigateFile(const wchar_t* fileName, DWORD bytesToWrite) {
         physicalSize = stdInfo.AllocationSize.QuadPart;
     } else {
         std::wcout << L"Ошибка GetFileInformationByHandleEx: " << GetLastError() << std::endl;
+        CloseHandle(hFile);
+        return false;
     }
 
     CloseHandle(hFile);
 
-    // ДЛЯ СРАВНЕНИЯ: ловушка GetCompressedFileSizeW.
-    // Несмотря на имя, для обычного (несжатого, не разреженного) файла она
-    // возвращает ЛОГИЧЕСКИЙ размер, как GetFileSize. Так написано в самой
-    // документации Microsoft: "If the file is not compressed or a sparse
-    // file, the value obtained is the actual file size, the same as the value
-    // returned by a call to GetFileSize". Реальный размер на диске она даёт
-    // только для сжатых и разреженных файлов. Поэтому старый вариант этой
-    // программы печатал 200 и 2000 вместо правильных 0 и 4096.
+    // Для обычного файла GetCompressedFileSizeW возвращает его размер;
+    // для сжатых и разреженных файлов значение имеет другой смысл.
     DWORD highSize = 0;
+    SetLastError(ERROR_SUCCESS);
     DWORD compressedSize = GetCompressedFileSizeW(fileName, &highSize);
-    if (compressedSize == INVALID_FILE_SIZE && GetLastError() != NO_ERROR) {
-        std::wcout << L"Ошибка GetCompressedFileSizeW: " << GetLastError() << std::endl;
-    }
+    DWORD compressedError = compressedSize == INVALID_FILE_SIZE ? GetLastError() : ERROR_SUCCESS;
 
     std::wcout << L"Файл: " << fileName << std::endl;
-    std::wcout << L"  Записано данных (логический размер): " << bytesToWrite << L" байт." << std::endl;
-    std::wcout << L"  Занято на диске (физический размер, напрямую): " << physicalSize << L" байт." << std::endl;
-    std::wcout << L"  GetCompressedFileSizeW (для сравнения): " << compressedSize << L" байт." << std::endl;
+    std::wcout << L"  Записано данных: " << bytesWritten << L" байт." << std::endl;
+    std::wcout << L"  AllocationSize (по данным файловой системы): " << physicalSize << L" байт." << std::endl;
+    if (compressedError == ERROR_SUCCESS) {
+        ULONGLONG fullSize = (static_cast<ULONGLONG>(highSize) << 32) | compressedSize;
+        std::wcout << L"  GetCompressedFileSizeW: " << fullSize << L" байт." << std::endl;
+    } else std::wcout << L"  Ошибка GetCompressedFileSizeW: " << compressedError << std::endl;
     std::wcout << L"--------------------------------------------------" << std::endl;
+    return compressedError == ERROR_SUCCESS;
 }
 
 int main() {
@@ -70,8 +75,8 @@ int main() {
 
     std::wcout << L"=== ИССЛЕДОВАНИЕ ФИЗИЧЕСКОГО РАЗМЕРА ФАЙЛА ВНЕ ТАБЛИЦЫ MFT ===" << std::endl;
 
-    investigateFile(L"small_file.txt", 200);   // Кейс 1: 200 байт (резидентный в MFT)
-    investigateFile(L"large_file.txt", 2000); // Кейс 2: 2000 байт (нерезидентный)
+    bool smallOk = investigateFile(L"small_file.txt", 200);
+    bool largeOk = investigateFile(L"large_file.txt", 2000);
 
-    return 0;
+    return smallOk && largeOk ? 0 : 1;
 }

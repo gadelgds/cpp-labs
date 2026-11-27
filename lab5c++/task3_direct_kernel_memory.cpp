@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <iostream>
+#include <limits>
 
 int main() {
     #if defined(_WIN32)
@@ -15,15 +16,21 @@ int main() {
         count = 10000;
     }
 
+    // Квадрат индекса должен помещаться в int, а размер — в size_t.
+    if (count > 46341 || count > (std::numeric_limits<size_t>::max)() / sizeof(int)) {
+        std::cout << "Слишком большой размер; допустимо не более 46341 элемента." << std::endl;
+        return 1;
+    }
+
     size_t sizeInBytes = count * sizeof(int);
-    std::cout << "Запрошено элементов: " << count 
+    std::cout << "Запрошено элементов: " << count
               << " (" << sizeInBytes << " байт / ~" << (sizeInBytes / 1024) << " КБ)" << std::endl;
 
     // 2. Выделение страниц виртуальной памяти напрямую у ядра Windows через VirtualAlloc
     int* pArray = static_cast<int*>(VirtualAlloc(
         NULL,                   // Ядро само выбирает базовый адрес в адресном пространстве
         sizeInBytes,            // Объем выделяемой памяти в байтах
-        MEM_COMMIT | MEM_RESERVE, // Резервирование адресного диапазона и выделение физических страниц
+        MEM_COMMIT | MEM_RESERVE, // Резервирование адресов и обязательства по памяти
         PAGE_READWRITE          // Права доступа: чтение и запись
     ));
 
@@ -49,7 +56,7 @@ int main() {
     BOOL freeSuccess = VirtualFree(
         pArray,         // Базовый адрес освобождаемого блока
         0,              // Для MEM_RELEASE размер обязан быть равен 0
-        MEM_RELEASE     // Полное освобождение физических страниц и де-резервирование виртуального диапазона
+        MEM_RELEASE     // Освобождение обязательств и виртуального диапазона
     );
 
     if (freeSuccess) {
