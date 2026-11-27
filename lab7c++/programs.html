@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лабораторная работа №7 — программы</title><style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-code: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --text-subtle: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-hover: #1d4ed8;
+      --accent-green: #059669;
+      --accent-green-bg: #ecfdf5;
+      --accent-amber: #d97706;
+      --accent-amber-bg: #fffbeb;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-page); color: var(--text-main); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; padding-bottom: 80px; }
+    header { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(8px); padding: 12px 16px; box-shadow: var(--shadow-sm); }
+    .header-content { max-width: 760px; margin: 0 auto; }
+    .badge-sub { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; }
+    h1 { font-size: 19px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+    .nav-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px 0; scrollbar-width: none; }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .nav-chip { white-space: nowrap; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 20px; background: var(--bg-code); color: var(--text-muted); text-decoration: none; transition: all 0.2s; }
+    .nav-chip:hover, .nav-chip:active { background: var(--primary); color: #ffffff; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+    .task-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .task-header { padding: 12px 16px; background: #fafbfc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .task-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .task-path { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-subtle); background: var(--bg-code); padding: 3px 7px; border-radius: 4px; }
+    .task-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .code-container { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-code); overflow: hidden; }
+    .code-top-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #e2e8f0; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-subtle); }
+    .copy-btn { background: #ffffff; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--text-main); transition: all 0.2s; }
+    .copy-btn:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .copy-btn.copied { background: var(--accent-green); color: #ffffff; border-color: var(--accent-green); }
+    pre { padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; color: #0f172a; }
+    .code-toggle { display: flex; gap: 6px; margin-bottom: 8px; }
+    .toggle-btn { background: var(--bg-code); border: 1px solid #cbd5e1; padding: 5px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all 0.2s; }
+    .toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .toggle-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .run-box { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+    .run-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-main); }
+    .run-box ol, .run-box ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); }
+    .run-box code { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; color: #1e293b; }
+    .callout-warn { background: var(--accent-amber-bg); border-left: 3px solid var(--accent-amber); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #92400e; }
+    .callout-success { background: var(--accent-green-bg); border-left: 3px solid var(--accent-green); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #065f46; }
+    footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
+
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Программы: привилегии и DACL</h1><nav class="nav-scroll"><a class="nav-chip" href="#task1">1. Привилегия</a><a class="nav-chip" href="#task2">2. DACL файла</a><a class="nav-chip" href="explanations.html">Разбор и теория →</a></nav></div></header><main><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Проверка и включение привилегии</h2><span class="task-path">task1_privilege.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_privilege.cpp</span><button type="button" class="copy-btn">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
+// MSVC: cl /EHsc /utf-8 task1_privilege.cpp advapi32.lib
+// MinGW-w64: g++ -std=c++17 -municode task1_privilege.cpp -o task1.exe -ladvapi32
+#include &lt;windows.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+// Меняет состояние одной привилегии. Код 1300 тоже означает неуспех.
+DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+    TOKEN_PRIVILEGES requested = {};
+    requested.PrivilegeCount = 1;
+    requested.Privileges[0].Luid = luid;
+    requested.Privileges[0].Attributes = attributes;
+    if (!AdjustTokenPrivileges(token, FALSE, &amp;requested, 0, nullptr, nullptr))
+        return GetLastError();
+    return GetLastError(); // Возможны ERROR_SUCCESS и ERROR_NOT_ALL_ASSIGNED.
+}
+
+// Получает исходные атрибуты привилегии, чтобы восстановить их в конце.
+bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attributes) {
+    DWORD bytes = 0;
+    GetTokenInformation(token, TokenPrivileges, nullptr, 0, &amp;bytes);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
+    std::vector&lt;BYTE&gt; buffer(bytes);
+    if (!GetTokenInformation(token, TokenPrivileges, buffer.data(), bytes, &amp;bytes)) return false;
+    auto* list = reinterpret_cast&lt;TOKEN_PRIVILEGES*&gt;(buffer.data());
+    found = false;
+    for (DWORD i = 0; i &lt; list-&gt;PrivilegeCount; ++i) {
+        const auto&amp; p = list-&gt;Privileges[i];
+        if (p.Luid.LowPart == luid.LowPart &amp;&amp; p.Luid.HighPart == luid.HighPart) {
+            found = true;
+            attributes = p.Attributes;
+            break;
+        }
+    }
+    return true;
+}
+
+// Повторно открывает тестовый процесс: права проверяются по его DACL.
+bool TryOpen(DWORD pid, const wchar_t* label) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!process) {
+        std::wcout &lt;&lt; label &lt;&lt; L&quot;: отказ, код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; label &lt;&lt; L&quot;: доступ получен\n&quot;;
+    CloseHandle(process);
+    return true;
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    // Дочерний экземпляр завершится сразу после ResumeThread.
+    if (argc == 2 &amp;&amp; std::wstring(argv[1]) == L&quot;--child&quot;) return 0;
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    std::wcout &lt;&lt; L&quot;=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n&quot;;
+
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_ADJUST_PRIVILEGES, &amp;token)) {
+        std::wcout &lt;&lt; L&quot;OpenProcessToken: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    LUID luid = {};
+    if (!LookupPrivilegeValueW(nullptr, L&quot;SeDebugPrivilege&quot;, &amp;luid)) {
+        std::wcout &lt;&lt; L&quot;LookupPrivilegeValueW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    bool found = false;
+    DWORD original = 0;
+    if (!FindPrivilege(token, luid, found, original)) {
+        std::wcout &lt;&lt; L&quot;GetTokenInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wcout &lt;&lt; (found ? L&quot;Привилегия присутствует в токене.\n&quot; :
+                            L&quot;Привилегии нет в токене. Включить её нельзя.\n&quot;);
+
+    // Создаём тестовый процесс с пустым DACL; никакие чужие процессы не меняем.
+    ACL acl = {};
+    SECURITY_DESCRIPTOR sd = {};
+    if (!InitializeAcl(&amp;acl, sizeof(acl), ACL_REVISION) ||
+        !InitializeSecurityDescriptor(&amp;sd, SECURITY_DESCRIPTOR_REVISION) ||
+        !SetSecurityDescriptorDacl(&amp;sd, TRUE, &amp;acl, FALSE)) {
+        std::wcout &lt;&lt; L&quot;Создание DACL: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    wchar_t executable[32768];
+    DWORD length = GetModuleFileNameW(nullptr, executable, 32768);
+    if (!length || length &gt;= 32768) {
+        std::wcout &lt;&lt; L&quot;Не удалось получить полный путь к программе.\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wstring command = L&quot;\&quot;&quot; + std::wstring(executable) + L&quot;\&quot; --child&quot;;
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), &amp;sd, FALSE};
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessW(executable, &amp;command[0], &amp;sa, nullptr, FALSE,
+                        CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &amp;si, &amp;pi)) {
+        std::wcout &lt;&lt; L&quot;CreateProcessW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+
+    // Сначала отключаем привилегию, даже если она была включена при запуске.
+    DWORD disableStatus = SetPrivilege(token, luid, 0);
+    if (disableStatus != ERROR_SUCCESS &amp;&amp; disableStatus != ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;Не удалось отключить привилегию, код &quot; &lt;&lt; disableStatus &lt;&lt; L&quot;\n&quot;;
+    bool before = TryOpen(pi.dwProcessId, L&quot;До включения&quot;);
+    DWORD enableStatus = SetPrivilege(token, luid, SE_PRIVILEGE_ENABLED);
+    if (enableStatus == ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ERROR_NOT_ALL_ASSIGNED (1300).\n&quot;;
+    else if (enableStatus != ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ошибка &quot; &lt;&lt; enableStatus &lt;&lt; L&quot;\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;SeDebugPrivilege включена.\n&quot;;
+    bool after = TryOpen(pi.dwProcessId, L&quot;После попытки включения&quot;);
+    if (!before &amp;&amp; after &amp;&amp; disableStatus == ERROR_SUCCESS &amp;&amp; enableStatus == ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;Результат: доступ появился после включения привилегии.\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n&quot;;
+
+    // Возвращаем первоначальное состояние токена и завершаем наш тестовый процесс.
+    if (found) {
+        DWORD restoreStatus = SetPrivilege(token, luid, original);
+        if (restoreStatus != ERROR_SUCCESS)
+            std::wcout &lt;&lt; L&quot;Не удалось восстановить состояние привилегии, код &quot; &lt;&lt; restoreStatus &lt;&lt; L&quot;\n&quot;;
+    }
+    if (ResumeThread(pi.hThread) == static_cast&lt;DWORD&gt;(-1)) {
+        std::wcout &lt;&lt; L&quot;ResumeThread: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        TerminateProcess(pi.hProcess, 1); // Только созданный нами тестовый процесс.
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    CloseHandle(token);
+    return 0;
+}
+</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+    TOKEN_PRIVILEGES requested = {};
+    requested.PrivilegeCount = 1;
+    requested.Privileges[0].Luid = luid;
+    requested.Privileges[0].Attributes = attributes;
+    if (!AdjustTokenPrivileges(token, FALSE, &amp;requested, 0, nullptr, nullptr))
+        return GetLastError();
+    return GetLastError();
+}
+
+bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attributes) {
+    DWORD bytes = 0;
+    GetTokenInformation(token, TokenPrivileges, nullptr, 0, &amp;bytes);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
+    std::vector&lt;BYTE&gt; buffer(bytes);
+    if (!GetTokenInformation(token, TokenPrivileges, buffer.data(), bytes, &amp;bytes)) return false;
+    auto* list = reinterpret_cast&lt;TOKEN_PRIVILEGES*&gt;(buffer.data());
+    found = false;
+    for (DWORD i = 0; i &lt; list-&gt;PrivilegeCount; ++i) {
+        const auto&amp; p = list-&gt;Privileges[i];
+        if (p.Luid.LowPart == luid.LowPart &amp;&amp; p.Luid.HighPart == luid.HighPart) {
+            found = true;
+            attributes = p.Attributes;
+            break;
+        }
+    }
+    return true;
+}
+
+bool TryOpen(DWORD pid, const wchar_t* label) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!process) {
+        std::wcout &lt;&lt; label &lt;&lt; L&quot;: отказ, код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; label &lt;&lt; L&quot;: доступ получен\n&quot;;
+    CloseHandle(process);
+    return true;
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    if (argc == 2 &amp;&amp; std::wstring(argv[1]) == L&quot;--child&quot;) return 0;
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    std::wcout &lt;&lt; L&quot;=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n&quot;;
+
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_ADJUST_PRIVILEGES, &amp;token)) {
+        std::wcout &lt;&lt; L&quot;OpenProcessToken: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    LUID luid = {};
+    if (!LookupPrivilegeValueW(nullptr, L&quot;SeDebugPrivilege&quot;, &amp;luid)) {
+        std::wcout &lt;&lt; L&quot;LookupPrivilegeValueW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    bool found = false;
+    DWORD original = 0;
+    if (!FindPrivilege(token, luid, found, original)) {
+        std::wcout &lt;&lt; L&quot;GetTokenInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wcout &lt;&lt; (found ? L&quot;Привилегия присутствует в токене.\n&quot; :
+                            L&quot;Привилегии нет в токене. Включить её нельзя.\n&quot;);
+
+    ACL acl = {};
+    SECURITY_DESCRIPTOR sd = {};
+    if (!InitializeAcl(&amp;acl, sizeof(acl), ACL_REVISION) ||
+        !InitializeSecurityDescriptor(&amp;sd, SECURITY_DESCRIPTOR_REVISION) ||
+        !SetSecurityDescriptorDacl(&amp;sd, TRUE, &amp;acl, FALSE)) {
+        std::wcout &lt;&lt; L&quot;Создание DACL: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    wchar_t executable[32768];
+    DWORD length = GetModuleFileNameW(nullptr, executable, 32768);
+    if (!length || length &gt;= 32768) {
+        std::wcout &lt;&lt; L&quot;Не удалось получить полный путь к программе.\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wstring command = L&quot;\&quot;&quot; + std::wstring(executable) + L&quot;\&quot; --child&quot;;
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), &amp;sd, FALSE};
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessW(executable, &amp;command[0], &amp;sa, nullptr, FALSE,
+                        CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &amp;si, &amp;pi)) {
+        std::wcout &lt;&lt; L&quot;CreateProcessW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+
+    DWORD disableStatus = SetPrivilege(token, luid, 0);
+    if (disableStatus != ERROR_SUCCESS &amp;&amp; disableStatus != ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;Не удалось отключить привилегию, код &quot; &lt;&lt; disableStatus &lt;&lt; L&quot;\n&quot;;
+    bool before = TryOpen(pi.dwProcessId, L&quot;До включения&quot;);
+    DWORD enableStatus = SetPrivilege(token, luid, SE_PRIVILEGE_ENABLED);
+    if (enableStatus == ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ERROR_NOT_ALL_ASSIGNED (1300).\n&quot;;
+    else if (enableStatus != ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ошибка &quot; &lt;&lt; enableStatus &lt;&lt; L&quot;\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;SeDebugPrivilege включена.\n&quot;;
+    bool after = TryOpen(pi.dwProcessId, L&quot;После попытки включения&quot;);
+    if (!before &amp;&amp; after &amp;&amp; disableStatus == ERROR_SUCCESS &amp;&amp; enableStatus == ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;Результат: доступ появился после включения привилегии.\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n&quot;;
+
+    if (found) {
+        DWORD restoreStatus = SetPrivilege(token, luid, original);
+        if (restoreStatus != ERROR_SUCCESS)
+            std::wcout &lt;&lt; L&quot;Не удалось восстановить состояние привилегии, код &quot; &lt;&lt; restoreStatus &lt;&lt; L&quot;\n&quot;;
+    }
+    if (ResumeThread(pi.hThread) == static_cast&lt;DWORD&gt;(-1)) {
+        std::wcout &lt;&lt; L&quot;ResumeThread: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        TerminateProcess(pi.hProcess, 1);
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    CloseHandle(token);
+    return 0;
+}
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><ol><li>В Windows откройте Developer Command Prompt в папке с файлом.</li><li>Соберите: <code>cl /EHsc /utf-8 task1_privilege.cpp /Fe:task1.exe advapi32.lib</code>.</li><li>Запустите <code>task1.exe</code>. Для успешного включения привилегии обычно нужен терминал от администратора; зависит от токена и политики.</li><li>Сравните «До включения» и «После попытки включения». Код 1300 означает, что привилегии нет в токене.</li></ol><p>MinGW-w64: <code>g++ -std=c++17 -municode task1_privilege.cpp -o task1.exe -ladvapi32</code>.</p><p>Это разрешённая условием безопасная замена: <code>SeDebugPrivilege</code> вместо опыта с перезагрузкой и <code>SeShutdownPrivilege</code>. Проверяется доступ к собственному тестовому процессу.</p></div></div></section><section class="task-card" id="task2"><div class="task-header"><h2 class="task-title">Задание 2: Чтение DACL файла</h2><span class="task-path">task2_dacl_audit.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_dacl_audit.cpp</span><button type="button" class="copy-btn">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №7, задание 2: чтение DACL файла.
+// MSVC: cl /EHsc /utf-8 task2_dacl_audit.cpp advapi32.lib
+// MinGW-w64: g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32
+#include &lt;windows.h&gt;
+#include &lt;aclapi.h&gt;
+#include &lt;sddl.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+// Для обычных и callback ACE SID расположен после заголовка и маски.
+// Для object ACE перед SID могут находиться один или два GUID.
+PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
+    switch (header-&gt;AceType) {
+    case ACCESS_ALLOWED_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Разрешающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_ALLOWED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_DENIED_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Запрещающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_DENIED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_ALLOWED_OBJECT_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: {
+        bool allow = header-&gt;AceType == ACCESS_ALLOWED_OBJECT_ACE_TYPE ||
+                     header-&gt;AceType == ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE;
+        kind = allow ? L&quot;Разрешающий object ACE&quot; : L&quot;Запрещающий object ACE&quot;;
+        auto* ace = reinterpret_cast&lt;ACCESS_ALLOWED_OBJECT_ACE*&gt;(header);
+        BYTE* sid = reinterpret_cast&lt;BYTE*&gt;(&amp;ace-&gt;ObjectType);
+        if (ace-&gt;Flags &amp; ACE_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        if (ace-&gt;Flags &amp; ACE_INHERITED_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        return sid;
+    }
+    default:
+        kind = L&quot;Другой тип ACE&quot;;
+        return nullptr;
+    }
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
+        _setmode(_fileno(stdin), _O_U16TEXT);
+    std::wstring path;
+    if (argc &gt; 1) path = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
+        std::getline(std::wcin, path);
+    }
+    if (path.empty()) {
+        std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
+        return 1;
+    }
+
+    // Получаем копию дескриптора: DACL указывает внутрь этого блока.
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION, nullptr, nullptr, &amp;dacl, nullptr, &amp;descriptor);
+    if (status != ERROR_SUCCESS) {
+        std::wcout &lt;&lt; L&quot;GetNamedSecurityInfoW: ошибка &quot; &lt;&lt; status &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Файл: &quot; &lt;&lt; path &lt;&lt; L&quot;\n&quot;;
+    if (!dacl) {
+        std::wcout &lt;&lt; L&quot;DACL отсутствует (NULL): ограничений DACL на доступ нет.\n&quot;;
+        LocalFree(descriptor);
+        return 0;
+    }
+
+    ACL_SIZE_INFORMATION info = {};
+    if (!GetAclInformation(dacl, &amp;info, sizeof(info), AclSizeInformation)) {
+        std::wcout &lt;&lt; L&quot;GetAclInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        LocalFree(descriptor);
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Записей ACE: &quot; &lt;&lt; info.AceCount &lt;&lt; L&quot;\n&quot;;
+    if (info.AceCount == 0)
+        std::wcout &lt;&lt; L&quot;Пустой DACL: записей, разрешающих доступ, нет.\n&quot;;
+
+    bool failed = false;
+    for (DWORD i = 0; i &lt; info.AceCount; ++i) {
+        void* raw = nullptr;
+        if (!GetAce(dacl, i, &amp;raw)) {
+            std::wcout &lt;&lt; L&quot;GetAce(&quot; &lt;&lt; i &lt;&lt; L&quot;): ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+            continue;
+        }
+        auto* header = static_cast&lt;ACE_HEADER*&gt;(raw);
+        const wchar_t* kind = nullptr;
+        PSID sid = GetAceSid(header, kind);
+        std::wcout &lt;&lt; L&quot;[&quot; &lt;&lt; i &lt;&lt; L&quot;] &quot; &lt;&lt; kind &lt;&lt; L&quot;; тип=&quot;
+                   &lt;&lt; static_cast&lt;unsigned&gt;(header-&gt;AceType) &lt;&lt; L&quot;; SID=&quot;;
+        if (!sid) {
+            std::wcout &lt;&lt; L&quot;не извлекается для этого типа ACE\n&quot;;
+            continue;
+        }
+        LPWSTR sidText = nullptr;
+        if (ConvertSidToStringSidW(sid, &amp;sidText)) {
+            std::wcout &lt;&lt; sidText &lt;&lt; L&quot;\n&quot;;
+            LocalFree(sidText);
+        } else {
+            std::wcout &lt;&lt; L&quot;ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+        }
+    }
+    LocalFree(descriptor);
+    return failed ? 1 : 0;
+}
+</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
+#include &lt;aclapi.h&gt;
+#include &lt;sddl.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
+    switch (header-&gt;AceType) {
+    case ACCESS_ALLOWED_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Разрешающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_ALLOWED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_DENIED_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Запрещающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_DENIED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_ALLOWED_OBJECT_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: {
+        bool allow = header-&gt;AceType == ACCESS_ALLOWED_OBJECT_ACE_TYPE ||
+                     header-&gt;AceType == ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE;
+        kind = allow ? L&quot;Разрешающий object ACE&quot; : L&quot;Запрещающий object ACE&quot;;
+        auto* ace = reinterpret_cast&lt;ACCESS_ALLOWED_OBJECT_ACE*&gt;(header);
+        BYTE* sid = reinterpret_cast&lt;BYTE*&gt;(&amp;ace-&gt;ObjectType);
+        if (ace-&gt;Flags &amp; ACE_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        if (ace-&gt;Flags &amp; ACE_INHERITED_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        return sid;
+    }
+    default:
+        kind = L&quot;Другой тип ACE&quot;;
+        return nullptr;
+    }
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
+        _setmode(_fileno(stdin), _O_U16TEXT);
+    std::wstring path;
+    if (argc &gt; 1) path = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
+        std::getline(std::wcin, path);
+    }
+    if (path.empty()) {
+        std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
+        return 1;
+    }
+
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION, nullptr, nullptr, &amp;dacl, nullptr, &amp;descriptor);
+    if (status != ERROR_SUCCESS) {
+        std::wcout &lt;&lt; L&quot;GetNamedSecurityInfoW: ошибка &quot; &lt;&lt; status &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Файл: &quot; &lt;&lt; path &lt;&lt; L&quot;\n&quot;;
+    if (!dacl) {
+        std::wcout &lt;&lt; L&quot;DACL отсутствует (NULL): ограничений DACL на доступ нет.\n&quot;;
+        LocalFree(descriptor);
+        return 0;
+    }
+
+    ACL_SIZE_INFORMATION info = {};
+    if (!GetAclInformation(dacl, &amp;info, sizeof(info), AclSizeInformation)) {
+        std::wcout &lt;&lt; L&quot;GetAclInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        LocalFree(descriptor);
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Записей ACE: &quot; &lt;&lt; info.AceCount &lt;&lt; L&quot;\n&quot;;
+    if (info.AceCount == 0)
+        std::wcout &lt;&lt; L&quot;Пустой DACL: записей, разрешающих доступ, нет.\n&quot;;
+
+    bool failed = false;
+    for (DWORD i = 0; i &lt; info.AceCount; ++i) {
+        void* raw = nullptr;
+        if (!GetAce(dacl, i, &amp;raw)) {
+            std::wcout &lt;&lt; L&quot;GetAce(&quot; &lt;&lt; i &lt;&lt; L&quot;): ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+            continue;
+        }
+        auto* header = static_cast&lt;ACE_HEADER*&gt;(raw);
+        const wchar_t* kind = nullptr;
+        PSID sid = GetAceSid(header, kind);
+        std::wcout &lt;&lt; L&quot;[&quot; &lt;&lt; i &lt;&lt; L&quot;] &quot; &lt;&lt; kind &lt;&lt; L&quot;; тип=&quot;
+                   &lt;&lt; static_cast&lt;unsigned&gt;(header-&gt;AceType) &lt;&lt; L&quot;; SID=&quot;;
+        if (!sid) {
+            std::wcout &lt;&lt; L&quot;не извлекается для этого типа ACE\n&quot;;
+            continue;
+        }
+        LPWSTR sidText = nullptr;
+        if (ConvertSidToStringSidW(sid, &amp;sidText)) {
+            std::wcout &lt;&lt; sidText &lt;&lt; L&quot;\n&quot;;
+            LocalFree(sidText);
+        } else {
+            std::wcout &lt;&lt; L&quot;ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+        }
+    }
+    LocalFree(descriptor);
+    return failed ? 1 : 0;
+}
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><ol><li>Соберите: <code>cl /EHsc /utf-8 task2_dacl_audit.cpp /Fe:task2.exe advapi32.lib</code>.</li><li>Запустите <code>task2.exe "C:\путь к файлу\example.txt"</code> или выполните <code>task2.exe</code> и введите путь.</li><li>Для каждой поддерживаемой записи программа покажет тип и SID. Для чужого файла необходимо право чтения дескриптора безопасности.</li></ol><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32</code>. Ошибка 2 означает, что файл не найден; 5 — доступ запрещён.</p></div></div></section></main><footer>Лабораторная работа №7 · Windows API</footer><script>
+document.querySelectorAll('.task-card').forEach(card => {
+  const withCode = card.querySelector('.code-with'), cleanCode = card.querySelector('.code-clean');
+  card.querySelectorAll('[data-show]').forEach(button => button.addEventListener('click', () => {
+    const withComments = button.dataset.show === 'with';
+    withCode.hidden = !withComments; cleanCode.hidden = withComments;
+    card.querySelectorAll('[data-show]').forEach(b => { const active = b === button; b.classList.toggle('active', active); b.setAttribute('aria-pressed', String(active)); });
+  }));
+  card.querySelector('.copy-btn').addEventListener('click', async event => {
+    const text = (withCode.hidden ? cleanCode : withCode).querySelector('code').textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); const ok = document.execCommand('copy'); area.remove(); if (!ok) { event.target.textContent = 'Выделите код вручную'; return; } }
+    event.target.textContent = 'Скопировано'; setTimeout(() => event.target.textContent = 'Скопировать', 1800);
+  });
+});
+</script></body></html>

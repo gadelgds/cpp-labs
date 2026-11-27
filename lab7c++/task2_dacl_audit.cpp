@@ -1,0 +1,112 @@
+// Лабораторная работа №7, задание 2: чтение DACL файла.
+// MSVC: cl /EHsc /utf-8 task2_dacl_audit.cpp advapi32.lib
+// MinGW-w64: g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#include <io.h>
+#include <fcntl.h>
+#include <iostream>
+#include <string>
+
+// Для обычных и callback ACE SID расположен после заголовка и маски.
+// Для object ACE перед SID могут находиться один или два GUID.
+PSID GetAceSid(ACE_HEADER* header, const wchar_t*& kind) {
+    switch (header->AceType) {
+    case ACCESS_ALLOWED_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
+        kind = L"Разрешающий";
+        return &reinterpret_cast<ACCESS_ALLOWED_ACE*>(header)->SidStart;
+    case ACCESS_DENIED_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
+        kind = L"Запрещающий";
+        return &reinterpret_cast<ACCESS_DENIED_ACE*>(header)->SidStart;
+    case ACCESS_ALLOWED_OBJECT_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: {
+        bool allow = header->AceType == ACCESS_ALLOWED_OBJECT_ACE_TYPE ||
+                     header->AceType == ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE;
+        kind = allow ? L"Разрешающий object ACE" : L"Запрещающий object ACE";
+        auto* ace = reinterpret_cast<ACCESS_ALLOWED_OBJECT_ACE*>(header);
+        BYTE* sid = reinterpret_cast<BYTE*>(&ace->ObjectType);
+        if (ace->Flags & ACE_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        if (ace->Flags & ACE_INHERITED_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        return sid;
+    }
+    default:
+        kind = L"Другой тип ACE";
+        return nullptr;
+    }
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
+        _setmode(_fileno(stdin), _O_U16TEXT);
+    std::wstring path;
+    if (argc > 1) path = argv[1];
+    else {
+        std::wcout << L"Введите полный путь к файлу: ";
+        std::getline(std::wcin, path);
+    }
+    if (path.empty()) {
+        std::wcout << L"Путь не указан.\n";
+        return 1;
+    }
+
+    // Получаем копию дескриптора: DACL указывает внутрь этого блока.
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION, nullptr, nullptr, &dacl, nullptr, &descriptor);
+    if (status != ERROR_SUCCESS) {
+        std::wcout << L"GetNamedSecurityInfoW: ошибка " << status << L"\n";
+        return 1;
+    }
+    std::wcout << L"Файл: " << path << L"\n";
+    if (!dacl) {
+        std::wcout << L"DACL отсутствует (NULL): ограничений DACL на доступ нет.\n";
+        LocalFree(descriptor);
+        return 0;
+    }
+
+    ACL_SIZE_INFORMATION info = {};
+    if (!GetAclInformation(dacl, &info, sizeof(info), AclSizeInformation)) {
+        std::wcout << L"GetAclInformation: ошибка " << GetLastError() << L"\n";
+        LocalFree(descriptor);
+        return 1;
+    }
+    std::wcout << L"Записей ACE: " << info.AceCount << L"\n";
+    if (info.AceCount == 0)
+        std::wcout << L"Пустой DACL: записей, разрешающих доступ, нет.\n";
+
+    bool failed = false;
+    for (DWORD i = 0; i < info.AceCount; ++i) {
+        void* raw = nullptr;
+        if (!GetAce(dacl, i, &raw)) {
+            std::wcout << L"GetAce(" << i << L"): ошибка " << GetLastError() << L"\n";
+            failed = true;
+            continue;
+        }
+        auto* header = static_cast<ACE_HEADER*>(raw);
+        const wchar_t* kind = nullptr;
+        PSID sid = GetAceSid(header, kind);
+        std::wcout << L"[" << i << L"] " << kind << L"; тип="
+                   << static_cast<unsigned>(header->AceType) << L"; SID=";
+        if (!sid) {
+            std::wcout << L"не извлекается для этого типа ACE\n";
+            continue;
+        }
+        LPWSTR sidText = nullptr;
+        if (ConvertSidToStringSidW(sid, &sidText)) {
+            std::wcout << sidText << L"\n";
+            LocalFree(sidText);
+        } else {
+            std::wcout << L"ошибка " << GetLastError() << L"\n";
+            failed = true;
+        }
+    }
+    LocalFree(descriptor);
+    return failed ? 1 : 0;
+}

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лабораторная работа №7 — разбор, теория и словарь</title><style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-code: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --text-subtle: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-hover: #1d4ed8;
+      --accent-green: #059669;
+      --accent-green-bg: #ecfdf5;
+      --accent-amber: #d97706;
+      --accent-amber-bg: #fffbeb;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-page); color: var(--text-main); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; padding-bottom: 80px; }
+    header { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(8px); padding: 12px 16px; box-shadow: var(--shadow-sm); }
+    .header-content { max-width: 760px; margin: 0 auto; }
+    .badge-sub { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; }
+    h1 { font-size: 19px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+    .nav-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 2px 0; scrollbar-width: none; }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+    .nav-chip { white-space: nowrap; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 20px; background: var(--bg-code); color: var(--text-muted); text-decoration: none; transition: all 0.2s; }
+    .nav-chip:hover, .nav-chip:active { background: var(--primary); color: #ffffff; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+    .task-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .task-header { padding: 12px 16px; background: #fafbfc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .task-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .task-path { font-size: 11.5px; font-family: var(--font-mono); color: var(--text-subtle); background: var(--bg-code); padding: 3px 7px; border-radius: 4px; }
+    .task-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .task-body h3 { font-size: 14px; font-weight: 800; color: var(--text-main); margin-top: 6px; }
+    .task-body p, .task-body li { font-size: 13.5px; color: var(--text-muted); }
+    .task-body ul, .task-body ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+    .task-body code { font-family: var(--font-mono); font-size: 12.5px; background: var(--bg-code); padding: 1px 5px; border-radius: 4px; color: #1e293b; }
+    .explanation-box { background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid var(--primary); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 8px; }
+    .explanation-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); }
+    table.breakdown { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+    table.breakdown th { text-align: left; background: var(--primary-light); color: var(--primary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 7px 8px; border: 1px solid var(--border); }
+    table.breakdown td { padding: 7px 8px; border: 1px solid var(--border); vertical-align: top; color: var(--text-muted); line-height: 1.45; }
+    table.breakdown td code { font-family: var(--font-mono); font-size: 12px; color: #1e293b; font-weight: 700; word-break: break-word; }
+    table.breakdown tr:nth-child(even) td { background: #f8fafc; }
+    .steps { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .step { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: #ffffff; }
+    .step-num { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); background: var(--primary-light); padding: 2px 8px; border-radius: 6px; }
+    .step pre { background: var(--bg-code); border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; color: #1e293b; margin: 8px 0; white-space: pre-wrap; word-break: break-word; }
+    .step p { font-size: 13.5px; color: var(--text-muted); }
+    .step p.noexp { color: var(--text-subtle); font-style: italic; }
+    .callout-warn { background: var(--accent-amber-bg); border-left: 3px solid var(--accent-amber); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #92400e; }
+    .callout-success { background: var(--accent-green-bg); border-left: 3px solid var(--accent-green); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #065f46; }
+    .ste-badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-green); background: var(--accent-green-bg); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; }
+    footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
+
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Разбор, теория и словарь</h1><nav class="nav-scroll"><a class="nav-chip" href="#razbor">Разбор</a><a class="nav-chip" href="#teoriya">Теория</a><a class="nav-chip" href="#slovar">Словарь</a><a class="nav-chip" href="#ste">Краткая версия</a><a class="nav-chip" href="programs.html">Программы →</a></nav></div></header><main><section class="task-card" id="razbor"><div class="task-header"><h2 class="task-title">Разбор программ по строкам</h2></div><div class="task-body"><h3>Задание 1: task1_privilege.cpp</h3><p>Функция SetPrivilege управляет одной привилегией; FindPrivilege запоминает исходное состояние; TryOpen проверяет доступ к созданному процессу. В main создаётся опыт, выполняются две проверки и освобождаются ресурсы.</p><details class="step"><summary>Строки 1–10: Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.</summary><pre>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
+// MSVC: cl /EHsc /utf-8 task1_privilege.cpp advapi32.lib
+// MinGW-w64: g++ -std=c++17 -municode task1_privilege.cpp -o task1.exe -ladvapi32
+#include &lt;windows.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;</pre></details><details class="step"><summary>Строки 11–21: Меняет состояние одной привилегии. Код 1300 тоже означает неуспех.</summary><pre>// Меняет состояние одной привилегии. Код 1300 тоже означает неуспех.
+DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+    TOKEN_PRIVILEGES requested = {};
+    requested.PrivilegeCount = 1;
+    requested.Privileges[0].Luid = luid;
+    requested.Privileges[0].Attributes = attributes;
+    if (!AdjustTokenPrivileges(token, FALSE, &amp;requested, 0, nullptr, nullptr))
+        return GetLastError();
+    return GetLastError(); // Возможны ERROR_SUCCESS и ERROR_NOT_ALL_ASSIGNED.
+}</pre></details><details class="step"><summary>Строки 22–41: Получает исходные атрибуты привилегии, чтобы восстановить их в конце.</summary><pre>// Получает исходные атрибуты привилегии, чтобы восстановить их в конце.
+bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attributes) {
+    DWORD bytes = 0;
+    GetTokenInformation(token, TokenPrivileges, nullptr, 0, &amp;bytes);
+    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
+    std::vector&lt;BYTE&gt; buffer(bytes);
+    if (!GetTokenInformation(token, TokenPrivileges, buffer.data(), bytes, &amp;bytes)) return false;
+    auto* list = reinterpret_cast&lt;TOKEN_PRIVILEGES*&gt;(buffer.data());
+    found = false;
+    for (DWORD i = 0; i &lt; list-&gt;PrivilegeCount; ++i) {
+        const auto&amp; p = list-&gt;Privileges[i];
+        if (p.Luid.LowPart == luid.LowPart &amp;&amp; p.Luid.HighPart == luid.HighPart) {
+            found = true;
+            attributes = p.Attributes;
+            break;
+        }
+    }
+    return true;
+}</pre></details><details class="step"><summary>Строки 42–143: Повторно открывает тестовый процесс: права проверяются по его DACL.</summary><pre>// Повторно открывает тестовый процесс: права проверяются по его DACL.
+bool TryOpen(DWORD pid, const wchar_t* label) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!process) {
+        std::wcout &lt;&lt; label &lt;&lt; L&quot;: отказ, код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return false;
+    }
+    std::wcout &lt;&lt; label &lt;&lt; L&quot;: доступ получен\n&quot;;
+    CloseHandle(process);
+    return true;
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    // Дочерний экземпляр завершится сразу после ResumeThread.
+    if (argc == 2 &amp;&amp; std::wstring(argv[1]) == L&quot;--child&quot;) return 0;
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    std::wcout &lt;&lt; L&quot;=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n&quot;;
+
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_ADJUST_PRIVILEGES, &amp;token)) {
+        std::wcout &lt;&lt; L&quot;OpenProcessToken: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    LUID luid = {};
+    if (!LookupPrivilegeValueW(nullptr, L&quot;SeDebugPrivilege&quot;, &amp;luid)) {
+        std::wcout &lt;&lt; L&quot;LookupPrivilegeValueW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    bool found = false;
+    DWORD original = 0;
+    if (!FindPrivilege(token, luid, found, original)) {
+        std::wcout &lt;&lt; L&quot;GetTokenInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wcout &lt;&lt; (found ? L&quot;Привилегия присутствует в токене.\n&quot; :
+                            L&quot;Привилегии нет в токене. Включить её нельзя.\n&quot;);
+
+    // Создаём тестовый процесс с пустым DACL; никакие чужие процессы не меняем.
+    ACL acl = {};
+    SECURITY_DESCRIPTOR sd = {};
+    if (!InitializeAcl(&amp;acl, sizeof(acl), ACL_REVISION) ||
+        !InitializeSecurityDescriptor(&amp;sd, SECURITY_DESCRIPTOR_REVISION) ||
+        !SetSecurityDescriptorDacl(&amp;sd, TRUE, &amp;acl, FALSE)) {
+        std::wcout &lt;&lt; L&quot;Создание DACL: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    wchar_t executable[32768];
+    DWORD length = GetModuleFileNameW(nullptr, executable, 32768);
+    if (!length || length &gt;= 32768) {
+        std::wcout &lt;&lt; L&quot;Не удалось получить полный путь к программе.\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+    std::wstring command = L&quot;\&quot;&quot; + std::wstring(executable) + L&quot;\&quot; --child&quot;;
+    SECURITY_ATTRIBUTES sa = {sizeof(sa), &amp;sd, FALSE};
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessW(executable, &amp;command[0], &amp;sa, nullptr, FALSE,
+                        CREATE_SUSPENDED | CREATE_NO_WINDOW, nullptr, nullptr, &amp;si, &amp;pi)) {
+        std::wcout &lt;&lt; L&quot;CreateProcessW: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        CloseHandle(token);
+        return 1;
+    }
+
+    // Сначала отключаем привилегию, даже если она была включена при запуске.
+    DWORD disableStatus = SetPrivilege(token, luid, 0);
+    if (disableStatus != ERROR_SUCCESS &amp;&amp; disableStatus != ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;Не удалось отключить привилегию, код &quot; &lt;&lt; disableStatus &lt;&lt; L&quot;\n&quot;;
+    bool before = TryOpen(pi.dwProcessId, L&quot;До включения&quot;);
+    DWORD enableStatus = SetPrivilege(token, luid, SE_PRIVILEGE_ENABLED);
+    if (enableStatus == ERROR_NOT_ALL_ASSIGNED)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ERROR_NOT_ALL_ASSIGNED (1300).\n&quot;;
+    else if (enableStatus != ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;AdjustTokenPrivileges: ошибка &quot; &lt;&lt; enableStatus &lt;&lt; L&quot;\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;SeDebugPrivilege включена.\n&quot;;
+    bool after = TryOpen(pi.dwProcessId, L&quot;После попытки включения&quot;);
+    if (!before &amp;&amp; after &amp;&amp; disableStatus == ERROR_SUCCESS &amp;&amp; enableStatus == ERROR_SUCCESS)
+        std::wcout &lt;&lt; L&quot;Результат: доступ появился после включения привилегии.\n&quot;;
+    else
+        std::wcout &lt;&lt; L&quot;Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n&quot;;
+
+    // Возвращаем первоначальное состояние токена и завершаем наш тестовый процесс.
+    if (found) {
+        DWORD restoreStatus = SetPrivilege(token, luid, original);
+        if (restoreStatus != ERROR_SUCCESS)
+            std::wcout &lt;&lt; L&quot;Не удалось восстановить состояние привилегии, код &quot; &lt;&lt; restoreStatus &lt;&lt; L&quot;\n&quot;;
+    }
+    if (ResumeThread(pi.hThread) == static_cast&lt;DWORD&gt;(-1)) {
+        std::wcout &lt;&lt; L&quot;ResumeThread: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        TerminateProcess(pi.hProcess, 1); // Только созданный нами тестовый процесс.
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    CloseHandle(token);
+    return 0;
+}</pre></details><h3>Задание 2: task2_dacl_audit.cpp</h3><p>Функция GetAceSid распознаёт распространённые разрешающие и запрещающие форматы. В main путь передаётся системе, записи обходятся по порядку и SID преобразуется в строку.</p><details class="step"><summary>Строки 1–11: Лабораторная работа №7, задание 2: чтение DACL файла.</summary><pre>// Лабораторная работа №7, задание 2: чтение DACL файла.
+// MSVC: cl /EHsc /utf-8 task2_dacl_audit.cpp advapi32.lib
+// MinGW-w64: g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32
+#include &lt;windows.h&gt;
+#include &lt;aclapi.h&gt;
+#include &lt;sddl.h&gt;
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;</pre></details><details class="step"><summary>Строки 12–112: Для обычных и callback ACE SID расположен после заголовка и маски.</summary><pre>// Для обычных и callback ACE SID расположен после заголовка и маски.
+// Для object ACE перед SID могут находиться один или два GUID.
+PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
+    switch (header-&gt;AceType) {
+    case ACCESS_ALLOWED_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Разрешающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_ALLOWED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_DENIED_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
+        kind = L&quot;Запрещающий&quot;;
+        return &amp;reinterpret_cast&lt;ACCESS_DENIED_ACE*&gt;(header)-&gt;SidStart;
+    case ACCESS_ALLOWED_OBJECT_ACE_TYPE:
+    case ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_OBJECT_ACE_TYPE:
+    case ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: {
+        bool allow = header-&gt;AceType == ACCESS_ALLOWED_OBJECT_ACE_TYPE ||
+                     header-&gt;AceType == ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE;
+        kind = allow ? L&quot;Разрешающий object ACE&quot; : L&quot;Запрещающий object ACE&quot;;
+        auto* ace = reinterpret_cast&lt;ACCESS_ALLOWED_OBJECT_ACE*&gt;(header);
+        BYTE* sid = reinterpret_cast&lt;BYTE*&gt;(&amp;ace-&gt;ObjectType);
+        if (ace-&gt;Flags &amp; ACE_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        if (ace-&gt;Flags &amp; ACE_INHERITED_OBJECT_TYPE_PRESENT) sid += sizeof(GUID);
+        return sid;
+    }
+    default:
+        kind = L&quot;Другой тип ACE&quot;;
+        return nullptr;
+    }
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
+        _setmode(_fileno(stdin), _O_U16TEXT);
+    std::wstring path;
+    if (argc &gt; 1) path = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
+        std::getline(std::wcin, path);
+    }
+    if (path.empty()) {
+        std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
+        return 1;
+    }
+
+    // Получаем копию дескриптора: DACL указывает внутрь этого блока.
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION, nullptr, nullptr, &amp;dacl, nullptr, &amp;descriptor);
+    if (status != ERROR_SUCCESS) {
+        std::wcout &lt;&lt; L&quot;GetNamedSecurityInfoW: ошибка &quot; &lt;&lt; status &lt;&lt; L&quot;\n&quot;;
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Файл: &quot; &lt;&lt; path &lt;&lt; L&quot;\n&quot;;
+    if (!dacl) {
+        std::wcout &lt;&lt; L&quot;DACL отсутствует (NULL): ограничений DACL на доступ нет.\n&quot;;
+        LocalFree(descriptor);
+        return 0;
+    }
+
+    ACL_SIZE_INFORMATION info = {};
+    if (!GetAclInformation(dacl, &amp;info, sizeof(info), AclSizeInformation)) {
+        std::wcout &lt;&lt; L&quot;GetAclInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+        LocalFree(descriptor);
+        return 1;
+    }
+    std::wcout &lt;&lt; L&quot;Записей ACE: &quot; &lt;&lt; info.AceCount &lt;&lt; L&quot;\n&quot;;
+    if (info.AceCount == 0)
+        std::wcout &lt;&lt; L&quot;Пустой DACL: записей, разрешающих доступ, нет.\n&quot;;
+
+    bool failed = false;
+    for (DWORD i = 0; i &lt; info.AceCount; ++i) {
+        void* raw = nullptr;
+        if (!GetAce(dacl, i, &amp;raw)) {
+            std::wcout &lt;&lt; L&quot;GetAce(&quot; &lt;&lt; i &lt;&lt; L&quot;): ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+            continue;
+        }
+        auto* header = static_cast&lt;ACE_HEADER*&gt;(raw);
+        const wchar_t* kind = nullptr;
+        PSID sid = GetAceSid(header, kind);
+        std::wcout &lt;&lt; L&quot;[&quot; &lt;&lt; i &lt;&lt; L&quot;] &quot; &lt;&lt; kind &lt;&lt; L&quot;; тип=&quot;
+                   &lt;&lt; static_cast&lt;unsigned&gt;(header-&gt;AceType) &lt;&lt; L&quot;; SID=&quot;;
+        if (!sid) {
+            std::wcout &lt;&lt; L&quot;не извлекается для этого типа ACE\n&quot;;
+            continue;
+        }
+        LPWSTR sidText = nullptr;
+        if (ConvertSidToStringSidW(sid, &amp;sidText)) {
+            std::wcout &lt;&lt; sidText &lt;&lt; L&quot;\n&quot;;
+            LocalFree(sidText);
+        } else {
+            std::wcout &lt;&lt; L&quot;ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+            failed = true;
+        }
+    }
+    LocalFree(descriptor);
+    return failed ? 1 : 0;
+}</pre></details></div></section><section class="task-card" id="teoriya"><div class="task-header"><h2 class="task-title">Теория</h2></div><div class="task-body"><h3>1. Токен и привилегия</h3><p>Токен доступа описывает пользователя, группы и привилегии процесса. Привилегия может присутствовать в токене и быть отключённой. <code>OpenProcessToken</code> открывает токен с правами чтения и изменения привилегий. <code>LookupPrivilegeValueW</code> получает LUID по имени. <code>AdjustTokenPrivileges</code> меняет состояние существующей привилегии, но не добавляет отсутствующую.</p><p>Даже при ненулевом возврате <code>AdjustTokenPrivileges</code> необходимо сразу проверить <code>GetLastError()</code>: <code>ERROR_NOT_ALL_ASSIGNED</code> означает, что привилегии в токене нет. Исходное состояние запоминается до опыта и восстанавливается после него.</p><h3>2. Зачем нужен тестовый процесс</h3><p>Программа создаёт собственный процесс с пустым DACL и пробует открыть его с правом <code>PROCESS_QUERY_INFORMATION</code>. Без активной привилегии ожидается отказ; с <code>SeDebugPrivilege</code> доступ может появиться. Результат зависит от токена, политики и ограничений Windows. Код 5 здесь — отказ доступа к процессу; это не доказательство ошибки 1314 при выключении. Реальной перезагрузки нет.</p><h3>3. Дескриптор безопасности, DACL, ACE и SID</h3><p>Дескриптор безопасности содержит, среди прочего, DACL — список записей доступа ACE. Запись может разрешать или запрещать указанные права субъекту, который идентифицируется SID. <code>GetNamedSecurityInfoW</code> получает копию дескриптора, <code>GetAce</code> возвращает запись, <code>ConvertSidToStringSidW</code> создаёт текст SID. Оба выделенных системой блока освобождаются через <code>LocalFree</code>.</p><p><b>NULL DACL</b> не ограничивает доступ через DACL. <b>Пустой DACL</b> не содержит разрешающих ACE. Набор записей не показывает автоматически эффективные права: учитываются маски, порядок ACE, группы, токен и другие правила.</p><h3>4. Разные типы ACE</h3><p>У обычных и callback ACE SID следует за маской. В object ACE перед SID могут присутствовать GUID, поэтому указатель вычисляется с учётом флагов. Неизвестные типы явно отмечаются. Программа не вычисляет итоговые права и не редактирует DACL.</p></div></section><section class="task-card" id="slovar"><div class="task-header"><h2 class="task-title">Словарь терминов</h2></div><div class="task-body"><dl class="glossary"><dt>Токен доступа</dt><dd>Данные безопасности процесса или потока: пользователь, группы и привилегии.</dd><dt>Привилегия</dt><dd>Право на системную операцию, учитываемое при проверке безопасности.</dd><dt>SeDebugPrivilege</dt><dd>Привилегия отладки, влияющая на доступ к процессам при соответствующих условиях.</dd><dt>LUID</dt><dd>Локально уникальный идентификатор привилегии.</dd><dt>Дескриптор безопасности</dt><dd>Структура с данными безопасности объекта, в том числе DACL.</dd><dt>DACL</dt><dd>Список записей, ограничивающих доступ к объекту.</dd><dt>ACE</dt><dd>Одна запись списка доступа с типом, SID и маской прав.</dd><dt>SID</dt><dd>Строковый или двоичный идентификатор пользователя, группы или другого субъекта.</dd><dt>Маска доступа</dt><dd>Набор битов, обозначающих запрошенные или назначенные права.</dd><dt>NULL DACL</dt><dd>Отсутствующий список: проверка доступа через DACL ограничений не накладывает.</dd><dt>Пустой DACL</dt><dd>Существующий список без ACE; в нём нет разрешающих записей.</dd><dt>Дескриптор HANDLE</dt><dd>Значение, через которое процесс обращается к открытому объекту Windows.</dd><dt>ERROR_NOT_ALL_ASSIGNED</dt><dd>Код 1300: не все запрошенные привилегии присутствуют в токене.</dd><dt>ERROR_ACCESS_DENIED</dt><dd>Код 5: запрошенный доступ не предоставлен.</dd><dt>LocalFree</dt><dd>Функция освобождения некоторых буферов, выделенных Windows API.</dd></dl></div></section><section class="task-card" id="ste"><div class="task-header"><h2 class="task-title">Краткая версия для повторения</h2></div><div class="task-body"><p>Это краткая версия для повторения. Она не претендует на сертифицированное соответствие стандарту ASD-STE100.</p><h3>Задание 1</h3><ol><li>Открой токен процесса.</li><li>Найди привилегию по имени.</li><li>Запомни её состояние.</li><li>Создай тестовый процесс с пустым DACL.</li><li>Отключи привилегию и проверь доступ.</li><li>Попытайся включить привилегию и снова проверь доступ.</li><li>Восстанови состояние и закрой дескрипторы.</li></ol><p>Код 1300 означает, что привилегии нет в токене. Программа не перезагружает компьютер.</p><h3>Задание 2</h3><ol><li>Получи путь к файлу.</li><li>Запроси его DACL.</li><li>Перебери записи ACE.</li><li>Выведи тип и SID поддерживаемых записей.</li><li>Освободи выделенную память.</li></ol><p>NULL DACL и пустой DACL имеют разный смысл. Список ACE не равен эффективным правам пользователя.</p></div></section></main><footer>Лабораторная работа №7 · Windows API</footer></body></html>
