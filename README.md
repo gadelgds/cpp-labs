@@ -23,6 +23,7 @@ c++/
 │   ├── README.md                        # Подробный методический разбор лабораторной работы №3
 │   ├── task1_async_copy_overlapped.cpp  # Задача 1: Асинхронное копирование 1 ГБ файла с OVERLAPPED и hEvent
 │   ├── task2_mft_resident_theory.cpp    # Задача 2: Таблица атрибутов записи MFT одного файла (400 и 2001 КБ)
+│   ├── task2_mft_and_file_content.cpp   # Задача 2, версия Б: байты записи MFT и содержимое файла
 │   ├── task3_mft_physical_size.cpp      # Задача 3: Логический и выделенный размер (200B vs 2000B)
 │   └── task4_sync_blocking_demo.cpp     # Задача 4: Эффект блокировки потока при синхронном вызове ReadFile
 │
