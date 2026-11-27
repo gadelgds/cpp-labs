@@ -1,7 +1,7 @@
 // Лабораторная №3, задание 2, версия Б: байты записи MFT и содержимое файла.
 // MSVC: cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe
 // MinGW-w64: g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe
-// Запуск: task2b.exe [папка_на_NTFS] [--preview]  (обычно нужен терминал администратора).
+// Запуск: task2b.exe [папка_на_NTFS] [--full]  (обычно нужен терминал администратора).
 #include <windows.h>
 #include <winioctl.h>
 #include <io.h>
@@ -68,11 +68,11 @@ bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
         offset += read;
     }
     std::wcout << L"Выведено " << offset << L" из " << size << L" байт содержимого файла.\n";
-    if (preview && offset < size) std::wcout << L"Режим --preview: показано начало. Без --preview выводится весь файл.\n";
+    if (preview && offset < size) std::wcout << L"Показано начало файла; --full выводит всё.\n";
     return static_cast<bool>(std::wcout);
 }
 
-// FSCTL возвращает байты базовой записи MFT; печатаем их полностью в hex.
+// FSCTL возвращает базовую запись MFT; по умолчанию показываем её начало.
 bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size, bool preview) {
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
@@ -101,16 +101,17 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
                << size / 1024 << L" КБ)\nНомер записи MFT: " << recordIndex << L"\n";
     std::wcout << L"\nБАЙТЫ ЗАПИСИ MFT: смещение и 16-ричные байты\n"
                << L"| Смещение | Байты записи MFT                                 |\n";
-    for (DWORD offset = 0; offset < output->FileRecordLength; offset += 16) {
+    DWORD recordLimit = preview ? (std::min)(output->FileRecordLength, DWORD(128)) : output->FileRecordLength;
+    for (DWORD offset = 0; offset < recordLimit; offset += 16) {
         std::wcout << L"| " << std::uppercase << std::hex << std::setw(8) << std::setfill(L'0') << offset << L" | ";
-        DWORD rowSize = (std::min)(DWORD(16), output->FileRecordLength - offset);
+        DWORD rowSize = (std::min)(DWORD(16), recordLimit - offset);
         for (DWORD i = 0; i < rowSize; ++i)
             std::wcout << std::setw(2) << static_cast<unsigned>(output->FileRecordBuffer[offset + i]) << L' ';
         for (DWORD i = rowSize; i < 16; ++i) std::wcout << L"   ";
         std::wcout << L"|\n";
     }
     std::wcout << std::dec << std::nouppercase << std::setfill(L' ')
-               << L"Всего байтов записи MFT: " << output->FileRecordLength << L"\n";
+               << L"Показано " << recordLimit << L" из " << output->FileRecordLength << L" байтов записи MFT.\n";
     std::wcout << L"Содержимое нерезидентного файла читается отдельно и не является байтами самой записи MFT.\n";
     if (!PrintFileContent(file, size, preview)) {
         std::wcerr << L"Ошибка чтения или вывода содержимого файла: " << GetLastError() << L"\n";
@@ -119,15 +120,27 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
     return true;
 }
 
+// Без параметров печатается только начало; --full включает полный вывод.
+bool ParseArguments(int argc, wchar_t* argv[], bool& preview, const wchar_t*& folder) {
+    preview = true;
+    folder = nullptr;
+    for (int i = 1; i < argc; ++i) {
+        if (std::wstring(argv[i]) == L"--preview") preview = true;
+        else if (std::wstring(argv[i]) == L"--full") preview = false;
+        else if (!folder) folder = argv[i];
+        else return false;
+    }
+    return true;
+}
+
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
-    bool preview = false;
-    const wchar_t* folder = nullptr;
-    for (int i = 1; i < argc; ++i) {
-        if (std::wstring(argv[i]) == L"--preview") preview = true;
-        else if (!folder) folder = argv[i];
-        else { std::wcerr << L"Использование: task2b.exe [папка_на_NTFS] [--preview]\n"; return 1; }
+    bool preview;
+    const wchar_t* folder;
+    if (!ParseArguments(argc, argv, preview, folder)) {
+        std::wcerr << L"Использование: task2b.exe [папка_на_NTFS] [--full]\n";
+        return 1;
     }
     wchar_t directory[MAX_PATH] = {};
     if (folder) {

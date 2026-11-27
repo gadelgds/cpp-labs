@@ -471,10 +471,10 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
-}</pre><p>Читает сведения по открытому файлу; идентификатор помогает выбрать запись MFT.</p><p>Получает и проверяет запись MFT для очередного размера того же файла.</p></details><h3>Задание 2 — версия Б: байты записи и содержимое файла</h3><p>Один временный файл записывается сначала размером 400 КБ, затем 2001 КБ. Для каждого размера PrintSnapshot запрашивает базовую запись MFT, сверяет её номер и печатает все возвращённые байты в шестнадцатеричном виде. Затем PrintFileContent сбрасывает позицию и читает сам файл через ReadFile, выводя смещение и текст по 64 байта в строке. По умолчанию выводится весь файл; --preview ограничивает содержимое 256 байтами каждого размера, при этом запись MFT выводится полностью.</p><p>Байты базовой записи MFT и содержимое файла — разные вещи: у этих размеров $DATA обычно нерезидентен, поэтому содержимое находится вне записи. Файл содержит повторяющийся читаемый текстовый шаблон и удаляется после опыта. Если есть дополнительные записи через $ATTRIBUTE_LIST, шестнадцатеричный вывод базовой записи не включает их.</p><details><summary>Версия Б, строки 1–24</summary><pre>// Лабораторная №3, задание 2, версия Б: байты записи MFT и содержимое файла.
+}</pre><p>Читает сведения по открытому файлу; идентификатор помогает выбрать запись MFT.</p><p>Получает и проверяет запись MFT для очередного размера того же файла.</p></details><h3>Задание 2 — версия Б: байты записи и содержимое файла</h3><p>Один временный файл записывается сначала размером 400 КБ, затем 2001 КБ. Для каждого размера PrintSnapshot запрашивает базовую запись MFT, сверяет её номер и печатает байты в шестнадцатеричном виде. Затем PrintFileContent считывает сам файл через ReadFile и выводит смещение и текст.</p><p>По умолчанию и с --preview показываются первые 128 байт записи MFT и первые 256 байт содержимого для каждого размера. Параметр --full выводит всё и может занять более 38 тысяч строк. Программа пишет, сколько байтов показано и сколько всего.</p><p>Байты базовой записи MFT и содержимое файла — разные вещи: у этих размеров $DATA обычно нерезидентен, поэтому содержимое находится вне записи. Файл содержит повторяющийся читаемый текстовый шаблон и удаляется после опыта. Если есть дополнительные записи через $ATTRIBUTE_LIST, вывод базовой записи не включает их.</p><details><summary>Версия Б, строки 1–24</summary><pre>// Лабораторная №3, задание 2, версия Б: байты записи MFT и содержимое файла.
 // MSVC: cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe
 // MinGW-w64: g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe
-// Запуск: task2b.exe [папка_на_NTFS] [--preview]  (обычно нужен терминал администратора).
+// Запуск: task2b.exe [папка_на_NTFS] [--full]  (обычно нужен терминал администратора).
 #include &lt;windows.h&gt;
 #include &lt;winioctl.h&gt;
 #include &lt;io.h&gt;
@@ -539,10 +539,10 @@ bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
         offset += read;
     }
     std::wcout &lt;&lt; L&quot;Выведено &quot; &lt;&lt; offset &lt;&lt; L&quot; из &quot; &lt;&lt; size &lt;&lt; L&quot; байт содержимого файла.\n&quot;;
-    if (preview &amp;&amp; offset &lt; size) std::wcout &lt;&lt; L&quot;Режим --preview: показано начало. Без --preview выводится весь файл.\n&quot;;
+    if (preview &amp;&amp; offset &lt; size) std::wcout &lt;&lt; L&quot;Показано начало файла; --full выводит всё.\n&quot;;
     return static_cast&lt;bool&gt;(std::wcout);</pre></details><details><summary>Версия Б, строки 73–96</summary><pre>}
 
-// FSCTL возвращает байты базовой записи MFT; печатаем их полностью в hex.
+// FSCTL возвращает базовую запись MFT; по умолчанию показываем её начало.
 bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size, bool preview) {
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
@@ -570,34 +570,46 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
                &lt;&lt; size / 1024 &lt;&lt; L&quot; КБ)\nНомер записи MFT: &quot; &lt;&lt; recordIndex &lt;&lt; L&quot;\n&quot;;
     std::wcout &lt;&lt; L&quot;\nБАЙТЫ ЗАПИСИ MFT: смещение и 16-ричные байты\n&quot;
                &lt;&lt; L&quot;| Смещение | Байты записи MFT                                 |\n&quot;;
-    for (DWORD offset = 0; offset &lt; output-&gt;FileRecordLength; offset += 16) {
+    DWORD recordLimit = preview ? (std::min)(output-&gt;FileRecordLength, DWORD(128)) : output-&gt;FileRecordLength;
+    for (DWORD offset = 0; offset &lt; recordLimit; offset += 16) {
         std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::uppercase &lt;&lt; std::hex &lt;&lt; std::setw(8) &lt;&lt; std::setfill(L&#x27;0&#x27;) &lt;&lt; offset &lt;&lt; L&quot; | &quot;;
-        DWORD rowSize = (std::min)(DWORD(16), output-&gt;FileRecordLength - offset);
+        DWORD rowSize = (std::min)(DWORD(16), recordLimit - offset);
         for (DWORD i = 0; i &lt; rowSize; ++i)
             std::wcout &lt;&lt; std::setw(2) &lt;&lt; static_cast&lt;unsigned&gt;(output-&gt;FileRecordBuffer[offset + i]) &lt;&lt; L&#x27; &#x27;;
         for (DWORD i = rowSize; i &lt; 16; ++i) std::wcout &lt;&lt; L&quot;   &quot;;
         std::wcout &lt;&lt; L&quot;|\n&quot;;
     }
     std::wcout &lt;&lt; std::dec &lt;&lt; std::nouppercase &lt;&lt; std::setfill(L&#x27; &#x27;)
-               &lt;&lt; L&quot;Всего байтов записи MFT: &quot; &lt;&lt; output-&gt;FileRecordLength &lt;&lt; L&quot;\n&quot;;
+               &lt;&lt; L&quot;Показано &quot; &lt;&lt; recordLimit &lt;&lt; L&quot; из &quot; &lt;&lt; output-&gt;FileRecordLength &lt;&lt; L&quot; байтов записи MFT.\n&quot;;
     std::wcout &lt;&lt; L&quot;Содержимое нерезидентного файла читается отдельно и не является байтами самой записи MFT.\n&quot;;
     if (!PrintFileContent(file, size, preview)) {
         std::wcerr &lt;&lt; L&quot;Ошибка чтения или вывода содержимого файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
         return false;
     }
+    return true;</pre></details><details><summary>Версия Б, строки 121–144</summary><pre>}
+
+// Без параметров печатается только начало; --full включает полный вывод.
+bool ParseArguments(int argc, wchar_t* argv[], bool&amp; preview, const wchar_t*&amp; folder) {
+    preview = true;
+    folder = nullptr;
+    for (int i = 1; i &lt; argc; ++i) {
+        if (std::wstring(argv[i]) == L&quot;--preview&quot;) preview = true;
+        else if (std::wstring(argv[i]) == L&quot;--full&quot;) preview = false;
+        else if (!folder) folder = argv[i];
+        else return false;
+    }
     return true;
-}</pre></details><details><summary>Версия Б, строки 121–144</summary><pre>
+}
+
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
-    bool preview = false;
-    const wchar_t* folder = nullptr;
-    for (int i = 1; i &lt; argc; ++i) {
-        if (std::wstring(argv[i]) == L&quot;--preview&quot;) preview = true;
-        else if (!folder) folder = argv[i];
-        else { std::wcerr &lt;&lt; L&quot;Использование: task2b.exe [папка_на_NTFS] [--preview]\n&quot;; return 1; }
-    }
-    wchar_t directory[MAX_PATH] = {};
+    bool preview;
+    const wchar_t* folder;
+    if (!ParseArguments(argc, argv, preview, folder)) {
+        std::wcerr &lt;&lt; L&quot;Использование: task2b.exe [папка_на_NTFS] [--full]\n&quot;;
+        return 1;
+    }</pre></details><details><summary>Версия Б, строки 145–168</summary><pre>    wchar_t directory[MAX_PATH] = {};
     if (folder) {
         DWORD n = GetFullPathNameW(folder, MAX_PATH, directory, nullptr);
         if (!n || n &gt;= MAX_PATH) { std::wcerr &lt;&lt; L&quot;Неверный путь к папке.\n&quot;; return 1; }
@@ -609,7 +621,8 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     TemporaryFile temp;
     if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
-        std::wcerr &lt;&lt; L&quot;Не удалось создать временный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;</pre></details><details><summary>Версия Б, строки 145–168</summary><pre>    }
+        std::wcerr &lt;&lt; L&quot;Не удалось создать временный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -619,8 +632,7 @@ int wmain(int argc, wchar_t* argv[]) {
     wchar_t root[MAX_PATH] = {}, fsName[MAX_PATH] = {}, volumeName[MAX_PATH] = {};
     if (!GetVolumePathNameW(temp.path, root, MAX_PATH) ||
         !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
-        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
-    }
+        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;</pre></details><details><summary>Версия Б, строки 169–192</summary><pre>    }
     if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
         std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -632,7 +644,8 @@ int wmain(int argc, wchar_t* argv[]) {
     Handle volume;
     volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                nullptr, OPEN_EXISTING, 0, nullptr);
-    if (volume.value == INVALID_HANDLE_VALUE) {</pre></details><details><summary>Версия Б, строки 169–192</summary><pre>        std::wcerr &lt;&lt; L&quot;Не удалось открыть том: &quot; &lt;&lt; GetLastError()
+    if (volume.value == INVALID_HANDLE_VALUE) {
+        std::wcerr &lt;&lt; L&quot;Не удалось открыть том: &quot; &lt;&lt; GetLastError()
                    &lt;&lt; L&quot;. Запустите терминал от администратора.\n&quot;; return 1;
     }
     NTFS_VOLUME_DATA_BUFFER info = {};
@@ -642,8 +655,7 @@ int wmain(int argc, wchar_t* argv[]) {
         returned &lt; sizeof(info) || info.BytesPerFileRecordSegment == 0 ||
         info.BytesPerFileRecordSegment &gt; 1024 * 1024) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить размер записи NTFS; код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
-    }
-    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    }</pre></details><details><summary>Версия Б, строки 193–209</summary><pre>    BY_HANDLE_FILE_INFORMATION fileInfo = {};
     if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить ID файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -655,7 +667,8 @@ int wmain(int argc, wchar_t* argv[]) {
         if (!WriteSize(file.value, size)) {
             std::wcerr &lt;&lt; L&quot;Ошибка записи файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
         }
-        if (!PrintSnapshot(volume.value, file.value, info.BytesPerFileRecordSegment, index, temp.path, size, preview)) return 1;</pre></details><details><summary>Версия Б, строки 193–196</summary><pre>    }
+        if (!PrintSnapshot(volume.value, file.value, info.BytesPerFileRecordSegment, index, temp.path, size, preview)) return 1;
+    }
     std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
 }</pre></details><h3>Задание 3: Логический и выделенный размер — task3_mft_physical_size.cpp</h3><p>После проверки записи программа получает FILE_STANDARD_INFO.AllocationSize и сравнивает с GetCompressedFileSizeW. AllocationSize — значение, сообщённое файловой системой; результат зависит от системы и файла. Значения 0 и 4096 не гарантированы.</p><details><summary>Строки 1–24: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
