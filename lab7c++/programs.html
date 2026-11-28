@@ -55,7 +55,7 @@
     .callout-success { background: var(--accent-green-bg); border-left: 3px solid var(--accent-green); padding: 8px 12px; border-radius: 4px; font-size: 13px; color: #065f46; }
     footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
 
-[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Программы: привилегии и DACL</h1><nav class="nav-scroll"><a class="nav-chip" href="#task1">1. Привилегия</a><a class="nav-chip" href="#task2">2. DACL файла</a><a class="nav-chip" href="explanations.html">Разбор и теория →</a></nav></div></header><main><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Проверка и включение привилегии</h2><span class="task-path">task1_privilege.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_privilege.cpp</span><button type="button" class="copy-btn">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Программы: привилегии и DACL</h1><nav class="nav-scroll"><a class="nav-chip" href="#task1">1. Привилегия</a><a class="nav-chip" href="#task2">2. DACL файла</a><a class="nav-chip" href="explanations.html">Разбор и теория →</a></nav></div></header><main><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Проверка и включение привилегии</h2><span class="task-path">task1_privilege.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_privilege.cpp</span><button type="button" class="copy-btn">Скопировать</button></div><pre class="code-with"><code>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
 // MSVC: cl /EHsc /utf-8 task1_privilege.cpp advapi32.lib
 // MinGW-w64: g++ -std=c++17 -municode task1_privilege.cpp -o task1.exe -ladvapi32
 #include &lt;windows.h&gt;
@@ -342,6 +342,26 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;iostream&gt;
 #include &lt;string&gt;
 
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+// Без аргумента создаём временный файл сами; его имя уникально для запуска.
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;acl&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    const char content[] = &quot;DACL audit test file\r\n&quot;;
+    DWORD written = 0;
+    BOOL ok = WriteFile(file, content, sizeof(content) - 1, &amp;written, nullptr);
+    CloseHandle(file);
+    return ok &amp;&amp; written == sizeof(content) - 1;
+}
+
 // Для обычных и callback ACE SID расположен после заголовка и маски.
 // Для object ACE перед SID могут находиться один или два GUID.
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
@@ -375,13 +395,20 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
-        _setmode(_fileno(stdin), _O_U16TEXT);
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task2.exe [путь к файлу]\n&quot;;
+        return 1;
+    }
+    TemporaryFile temp;
     std::wstring path;
     if (argc &gt; 1) path = argv[1];
     else {
-        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
-        std::getline(std::wcin, path);
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать временный тестовый файл.\n&quot;;
+            return 1;
+        }
+        path = temp.path;
+        std::wcout &lt;&lt; L&quot;Создан временный файл для проверки DACL.\n&quot;;
     }
     if (path.empty()) {
         std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
@@ -443,13 +470,38 @@ int wmain(int argc, wchar_t* argv[]) {
     LocalFree(descriptor);
     return failed ? 1 : 0;
 }
-</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>
+
+
+#include &lt;windows.h&gt;
 #include &lt;aclapi.h&gt;
 #include &lt;sddl.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
 #include &lt;string&gt;
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;acl&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    const char content[] = &quot;DACL audit test file\r\n&quot;;
+    DWORD written = 0;
+    BOOL ok = WriteFile(file, content, sizeof(content) - 1, &amp;written, nullptr);
+    CloseHandle(file);
+    return ok &amp;&amp; written == sizeof(content) - 1;
+}
+
+
 
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
     switch (header-&gt;AceType) {
@@ -482,18 +534,26 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
-        _setmode(_fileno(stdin), _O_U16TEXT);
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task2.exe [путь к файлу]\n&quot;;
+        return 1;
+    }
+    TemporaryFile temp;
     std::wstring path;
     if (argc &gt; 1) path = argv[1];
     else {
-        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
-        std::getline(std::wcin, path);
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать временный тестовый файл.\n&quot;;
+            return 1;
+        }
+        path = temp.path;
+        std::wcout &lt;&lt; L&quot;Создан временный файл для проверки DACL.\n&quot;;
     }
     if (path.empty()) {
         std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
         return 1;
     }
+
 
     PACL dacl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
@@ -549,7 +609,7 @@ int wmain(int argc, wchar_t* argv[]) {
     LocalFree(descriptor);
     return failed ? 1 : 0;
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><ol><li>Соберите: <code>cl /EHsc /utf-8 task2_dacl_audit.cpp /Fe:task2.exe advapi32.lib</code>.</li><li>Запустите <code>task2.exe "C:\путь к файлу\example.txt"</code> или выполните <code>task2.exe</code> и введите путь.</li><li>Для каждой поддерживаемой записи программа покажет тип и SID. Для чужого файла необходимо право чтения дескриптора безопасности.</li></ol><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32</code>. Ошибка 2 означает, что файл не найден; 5 — доступ запрещён.</p></div></div></section></main><footer>Лабораторная работа №7 · Windows API</footer><script>
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><ol><li>Соберите: <code>cl /EHsc /utf-8 task2_dacl_audit.cpp /Fe:task2.exe advapi32.lib</code>.</li><li>Запустите <code>task2.exe "C:\путь к файлу\example.txt"</code> или выполните <code>task2.exe</code> без аргументов: временный файл будет создан автоматически.</li><li>Для каждой поддерживаемой записи программа покажет тип и SID. Для чужого файла необходимо право чтения дескриптора безопасности.</li></ol><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32</code>. Ошибка 2 означает, что файл не найден; 5 — доступ запрещён.</p></div></div></section></main><footer>Лабораторная работа №7 · Windows API</footer><script>
 document.querySelectorAll('.task-card').forEach(card => {
   const withCode = card.querySelector('.code-with'), cleanCode = card.querySelector('.code-clean');
   card.querySelectorAll('[data-show]').forEach(button => button.addEventListener('click', () => {

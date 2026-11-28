@@ -1,5 +1,7 @@
 # Лабораторная работа №8: Потоки, CRT и контекст процессора
 
+**Подробная теория для каждой программы:** [читать на странице с разбором](explanations.html#detailed-theory) или [открыть текст theory.md](theory.md).
+
 [Условие](assignment.md) · [Программы](programs.html) · [Разбор и теория](explanations.html)
 
 ## 1. CreateThread и _beginthreadex
@@ -28,3 +30,5 @@ CreateThread — API Windows, а _beginthreadex выполняет дополн�
 
 - [Потоки и CRT](https://learn.microsoft.com/en-us/cpp/parallel/multithreading-with-c-and-win32) — Microsoft Learn
 - [Соглашение вызовов x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention) — Microsoft Learn
+
+Исходная подробная версия до исправлений сохранена: [explanations_original.html](explanations_original.html). Примеры кода в ней могут быть устаревшими; актуальные объяснения — в `explanations.html` и `theory.md`.

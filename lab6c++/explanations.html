@@ -57,7 +57,82 @@
 
 [hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
 [hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
-<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №6 — разбор и теория</h1><nav class="nav-scroll"><a class="nav-chip" href="#breakdown">Разбор</a><a class="nav-chip" href="#theory">Теория</a><a class="nav-chip" href="#glossary">Словарь</a><a class="nav-chip" href="#ste">Кратко</a><a class="nav-chip" href="programs.html">Программы →</a></nav></div></header><main><section class="task-card" id="breakdown"><div class="task-header"><h2 class="task-title">Разбор программ по блокам строк</h2></div><div class="task-body"><h3>Задание 1: Запуск Блокнота — task1_createprocess_notepad.cpp</h3><p>STARTUPINFOW и CreateProcessW согласованы с wchar_t. Родитель ждёт процесс через WaitForSingleObject и закрывает дескрипторы процесса и потока.</p><details><summary>Строки 1–11: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №6 — разбор и теория</h1><nav class="nav-scroll"><a class="nav-chip" href="#breakdown">Разбор</a><a class="nav-chip" href="#theory">Теория</a><a class="nav-chip" href="#glossary">Словарь</a><a class="nav-chip" href="#ste">Кратко</a><a class="nav-chip" href="programs.html">Программы →</a><a href="#detailed-theory" class="nav-chip">Подробная теория</a></nav></div></header><main><div class="callout-success">Сохранён также <a href="explanations_original.html">исходный полный разбор до исправлений</a>; его старые примеры кода могут отличаться от текущих программ.</div><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="detailed-theory"><div class="task-header"><h2 class="task-title">Подробная теория по каждой программе</h2></div><div class="task-body"><p>Этот раздел можно читать прямо здесь; отдельная текстовая копия находится в <a href="theory.md">theory.md</a>. Ниже по странице сохранены прежний разбор кода, краткая версия и словарь.</p><h2>Подробная теория и разбор лабораторной работы №6</h2>
+<p>Работа состоит из программы запуска Блокнота и пары самостоятельных программ <code>Parent.exe</code> и <code>Child.exe</code>. Ниже каждая программа разобрана отдельно, включая то, что нужно объяснить на защите.</p>
+<h3>Задание 1 Запуск Блокнота и ожидание процесса</h3>
+<h4>Что такое процесс, поток и дескриптор</h4>
+<p>Процесс — выполняющийся экземпляр программы с собственным виртуальным адресным пространством и ресурсами. В процессе выполняются один или несколько потоков; поток — последовательность выполняемых инструкций. После создания процесса Windows возвращает идентификаторы процесса и его первоначального потока, а также дескрипторы для работы с ними.</p>
+<p><code>HANDLE</code> — значение, через которое вызывающий процесс обращается к системному объекту. Это не обязательно адрес объекта. Созданные дескрипторы нужно закрывать через <code>CloseHandle</code>; закрытие собственного дескриптора не означает автоматическое завершение дочернего процесса.</p>
+<h4>Что делает CreateProcessW</h4>
+<p><code>CreateProcessW</code> запускает процесс. Суффикс <code>W</code> означает версию API с широкими строками Windows. В примере имя <code>notepad.exe</code> передаётся в изменяемом массиве <code>wchar_t</code>: Windows имеет право изменять переданный буфер командной строки. <code>STARTUPINFOW</code> задаёт некоторые параметры запуска; <code>PROCESS_INFORMATION</code> получает дескрипторы и идентификаторы процесса и потока.</p>
+<p>Структуры обнуляются, затем в <code>si.cb</code> записывается размер <code>STARTUPINFOW</code>. Это позволяет API правильно интерпретировать передаваемую структуру и не получать случайные значения в неиспользуемых полях. После <code>FALSE</code> следует сразу сохранить <code>GetLastError</code>, потому что последующие системные вызовы могут изменить этот код.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li>Программа выводит сообщение и создаёт <code>STARTUPINFOW si</code> и <code>PROCESS_INFORMATION pi</code>.</li>
+<li><code>ZeroMemory</code> инициализирует структуры, <code>si.cb = sizeof(si)</code> записывает размер. Формируется изменяемая строка <code>L&quot;notepad.exe&quot;</code>.</li>
+<li><code>CreateProcessW</code> получает командную строку. Параметр наследования дескрипторов равен <code>FALSE</code>; <code>nullptr</code> для окружения и текущего каталога означает значения по умолчанию от родителя.</li>
+<li>Если процесс не создан, программа выводит код ошибки и возвращает 1. При успехе она печатает PID процесса и идентификатор его основного потока.</li>
+<li><code>WaitForSingleObject(pi.hProcess, INFINITE)</code> ждёт сигнального состояния объекта процесса; для процесса это завершение. <code>WAIT_OBJECT_0</code> означает, что ожидание завершилось успешно.</li>
+<li>В конце закрываются и <code>pi.hProcess</code>, и <code>pi.hThread</code>. Даже если процесс уже завершился, его дескриптор у родителя до закрытия занимает ресурс.</li>
+</ol>
+<p>На некоторых версиях Windows поведение Блокнота зависит от уже открытого приложения. Для эксперимента смотри прежде всего на созданный PID и результат ожидания именно этого процесса. Код не проверяет все возможные особенности интерфейса Блокнота.</p>
+<p><strong>Почему нужно закрыть два дескриптора?</strong> API возвращает отдельные дескрипторы процесса и его потока. <strong>Удаляет ли `CloseHandle` exe-файл?</strong> Нет, она закрывает дескриптор. <strong>Что делает `INFINITE`?</strong> Задаёт ожидание без ограничения по времени.</p>
+<h3>Задание 2 Parent Передача окружения и дескриптора</h3>
+<h4>Теория переменных окружения</h4>
+<p>Блок окружения содержит пары «имя — значение» для процесса. При <code>CreateProcessW</code> с <code>lpEnvironment = nullptr</code> дочерний процесс получает копию окружения родителя на момент создания. Последующее изменение переменной в памяти родителя само по себе не меняет копию потомка. Это удобно для передачи начальных настроек, но не является каналом постоянной синхронизации.</p>
+<p>В опыте Parent сначала устанавливает <code>STUDENT_ID=19045</code>, затем создаёт Child и после успешного запуска изменяет своё значение на <code>99999</code>. Потомок должен увидеть <code>19045</code>, даже после того как родитель закончил работу.</p>
+<h4>Зачем потомку дескриптор родителя</h4>
+<p>Если просто запустить Child и сразу напечатать значение, Windows может выполнить Child раньше, чем Parent успеет изменить переменную и завершиться. Тогда результат <code>19045</code> ещё не доказывает наблюдение после завершения родителя. Поэтому Parent создаёт наследуемый настоящий дескриптор своего процесса, передаёт его значение через командную строку, а Child ожидает завершения родителя по этому дескриптору.</p>
+<p>Псевдодескриптор <code>GetCurrentProcess()</code> сам по себе зависит от процесса, в котором его используют. <code>DuplicateHandle</code> создаёт настоящий дескриптор с правом <code>SYNCHRONIZE</code>; параметр наследования позволяет передать его Child при включённом <code>bInheritHandles</code>. В реальном приложении безопаснее явно ограничивать список наследуемых дескрипторов; здесь это учебный пример.</p>
+<h4>Разбор кода Parent по шагам</h4>
+<ol>
+<li><code>SetEnvironmentVariableW</code> задаёт <code>STUDENT_ID=19045</code> в окружении текущего процесса. Ошибка выводится и завершает программу.</li>
+<li><code>DuplicateHandle</code> создаёт наследуемый дескриптор текущего процесса с правом ожидания. Если дублирование не удалось, потомка не запускают.</li>
+<li><code>GetModuleFileNameW</code> получает путь к самому Parent; из него формируется путь к <code>Child.exe</code> в той же папке. Поэтому рабочий каталог запуска не обязан совпадать с папкой программ.</li>
+<li>Родитель формирует изменяемую командную строку: путь к Child в кавычках и числовое значение наследуемого дескриптора. Инициализируются <code>STARTUPINFOW</code> и <code>PROCESS_INFORMATION</code>.</li>
+<li><code>CreateProcessW</code> запускает Child с <code>bInheritHandles = TRUE</code> и <code>lpEnvironment = nullptr</code>. Результат и код ошибки сохраняются до закрытия родительской копии дополнительного дескриптора.</li>
+<li>При успехе Parent меняет собственный <code>STUDENT_ID</code> на <code>99999</code>, сообщает о результате, закрывает дескрипторы процесса и потока Child и выходит. Parent не ждёт Child.</li>
+</ol>
+<h4>Как собрать и что наблюдать</h4>
+<p>Программы должны находиться рядом под именами <code>Parent.exe</code> и <code>Child.exe</code>. В готовом решении Visual Studio достаточно выбрать проект <code>L06_2_Parent</code>: зависимый проект Child автоматически собирается в ту же папку. Вручную создавать Child.exe не нужно. Затем запускается родитель; если он сумел изменить значение, его вывод сообщает <code>99999</code>, а потомок после завершения родителя — <code>19045</code>.</p>
+<p><strong>Почему имя Child важно?</strong> Оно используется при построении пути. <strong>Получает ли Child живую ссылку на переменные Parent?</strong> Нет, собственную копию окружения. <strong>Почему родитель может завершиться раньше потомка?</strong> Это два процесса с отдельными жизненными циклами.</p>
+<h3>Задание 2 Child Ожидание родителя и чтение переменной</h3>
+<h4>Разбор кода Child по шагам</h4>
+<ol>
+<li><code>wmain</code> получает широкие аргументы командной строки. Прямой запуск без переданного дескриптора завершается подсказкой запустить программу через Parent.</li>
+<li><code>wcstoull</code> переводит числовой аргумент в целое значение. Код проверяет наличие числа и вместимость в <code>UINT_PTR</code>, затем интерпретирует значение как унаследованный <code>HANDLE</code>.</li>
+<li><code>WaitForSingleObject(parent, INFINITE)</code> ждёт завершения родителя. Child закрывает унаследованный дескриптор и проверяет результат ожидания.</li>
+<li><code>GetEnvironmentVariableW</code> читает <code>STUDENT_ID</code> из окружения <strong>Child</strong> в буфер. Проверяется нулевой результат и нехватка места в буфере.</li>
+<li><code>WideCharToMultiByte(CP_UTF8, ...)</code> преобразует значение для вывода через <code>std::cout</code>. Программа печатает его и сообщает, что продолжает работу со своей копией.</li>
+<li><code>system(&quot;pause&quot;)</code> оставляет время прочитать вывод при обычном интерактивном запуске. Оно не участвует в копировании окружения и не нужно для работы механизма.</li>
+</ol>
+<h4>Пример и вопросы для защиты</h4>
+<p>Пример результата: <code>Parent: STUDENT_ID изменён на 99999</code>, затем <code>Child: после завершения родителя STUDENT_ID=19045</code>. Сообщения в консоли относятся к двум разным процессам. Потомок ждёт именно завершения родителя, поэтому его чтение происходит после выхода Parent, а не просто после запуска.</p>
+<p><strong>Почему Child не видит 99999?</strong> Это изменение было внесено в отдельный блок окружения родителя после создания Child. <strong>Почему ожидание завершения возможно?</strong> Дескриптор процесса становится сигнальным после завершения процесса. <strong>Зачем закрывать унаследованный дескриптор?</strong> Child больше не нужен доступ к объекту родителя.</p>
+<p>Подробнее: <a href="https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw">CreateProcessW</a> и <a href="https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject">WaitForSingleObject</a> в документации Microsoft.</p>
+<h3>Словарь к лабораторной №6</h3>
+<ul>
+<li><strong>Процесс</strong> — запущенный экземпляр программы с ресурсами и адресным пространством.</li>
+<li><strong>Поток</strong> — выполняемая последовательность инструкций внутри процесса.</li>
+<li><strong>Родительский процесс</strong> — процесс, создающий другой процесс.</li>
+<li><strong>Дочерний процесс</strong> — процесс, созданный родительской программой; после создания выполняется самостоятельно.</li>
+<li><strong>PID</strong> — идентификатор процесса, назначаемый Windows.</li>
+<li><strong>Идентификатор потока</strong> — число, по которому Windows идентифицирует поток.</li>
+<li><strong>Дескриптор HANDLE</strong> — значение, позволяющее процессу обращаться к открытому объекту.</li>
+<li><strong>Псевдодескриптор</strong> — специальное значение, обозначающее текущий объект в контексте вызывающего процесса.</li>
+<li><strong>DuplicateHandle</strong> — функция создания дополнительного дескриптора, в том числе наследуемого.</li>
+<li><strong>CreateProcessW</strong> — функция создания процесса с широкими строками Windows.</li>
+<li><strong>STARTUPINFOW</strong> — структура с параметрами запуска нового процесса.</li>
+<li><strong>PROCESS_INFORMATION</strong> — структура, получающая дескрипторы и идентификаторы процесса и потока.</li>
+<li><strong>WaitForSingleObject</strong> — ожидание сигнального состояния одного объекта.</li>
+<li><strong>CloseHandle</strong> — закрытие принадлежащего процессу дескриптора.</li>
+<li><strong>Блок окружения</strong> — переменные окружения конкретного процесса.</li>
+<li><strong>Переменная окружения</strong> — пара имени и строкового значения внутри окружения процесса.</li>
+<li><strong>Наследование окружения</strong> — передача копии окружения потомку при создании процесса.</li>
+<li><strong>Наследование дескриптора</strong> — предоставление потомку возможности использовать наследуемый дескриптор при соответствующих параметрах запуска.</li>
+<li><strong>GetEnvironmentVariableW</strong> — чтение значения переменной окружения текущего процесса.</li>
+<li><strong>SetEnvironmentVariableW</strong> — изменение переменной окружения текущего процесса.</li>
+</ul></div></section><section class="task-card" id="breakdown"><div class="task-header"><h2 class="task-title">Разбор программ по блокам строк</h2></div><div class="task-body"><h3>Задание 1: Запуск Блокнота — task1_createprocess_notepad.cpp</h3><p>STARTUPINFOW и CreateProcessW согласованы с wchar_t. Родитель ждёт процесс через WaitForSingleObject и закрывает дескрипторы процесса и потока.</p><details><summary>Строки 1–11: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 
 int main() {

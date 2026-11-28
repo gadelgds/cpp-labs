@@ -57,7 +57,119 @@
 
 [hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
 [hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
-<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — разбор и теория</h1><nav class="nav-scroll"><a class="nav-chip" href="#breakdown">Разбор</a><a class="nav-chip" href="#theory">Теория</a><a class="nav-chip" href="#glossary">Словарь</a><a class="nav-chip" href="#ste">Кратко</a><a class="nav-chip" href="programs.html">Программы →</a></nav></div></header><main><section class="task-card" id="breakdown"><div class="task-header"><h2 class="task-title">Разбор программ по блокам строк</h2></div><div class="task-body"><h3>Задание 1: Асинхронное копирование — task1_async_copy_overlapped.cpp</h3><p>Открываем два файла с FILE_FLAG_OVERLAPPED, создаём события и для каждого блока задаём 64-битное смещение. После ReadFile и WriteFile ждём событие и проверяем GetOverlappedResult. Операции выполняются последовательно: другой работы между запросом и ожиданием нет. При сбое возвращается ненулевой код.</p><details><summary>Строки 1–8: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — разбор и теория</h1><nav class="nav-scroll"><a class="nav-chip" href="#breakdown">Разбор</a><a class="nav-chip" href="#theory">Теория</a><a class="nav-chip" href="#glossary">Словарь</a><a class="nav-chip" href="#ste">Кратко</a><a class="nav-chip" href="programs.html">Программы →</a><a href="#detailed-theory" class="nav-chip">Подробная теория</a></nav></div></header><main><div class="callout-success">Сохранён также <a href="explanations_original.html">исходный полный разбор до исправлений</a>; его старые примеры кода могут отличаться от текущих программ.</div><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="detailed-theory"><div class="task-header"><h2 class="task-title">Подробная теория по каждой программе</h2></div><div class="task-body"><p>Этот раздел можно читать прямо здесь; отдельная текстовая копия находится в <a href="theory.md">theory.md</a>. Ниже по странице сохранены прежний разбор кода, краткая версия и словарь.</p><h2>Подробная теория и разбор лабораторной работы №3</h2>
+<p>Ниже для каждой программы отдельно объяснены постановка задачи, нужная теория, порядок работы, пример результата и вопросы, которые могут встретиться на защите. Актуальный код находится в <code>programs.html</code> и в соответствующих файлах <code>.cpp</code>.</p>
+<h3>Задание 1 Асинхронное копирование файла</h3>
+<h4>Зачем нужна программа</h4>
+<p>Программа копирует исходный файл в новый по частям. Если <code>source_large.dat</code> отсутствует, она создаёт демонстрационный файл логическим размером 1 ГиБ. Результат записывается в <code>destination_copy.dat</code>: существующий файл с таким именем перезаписывается. Основная цель опыта — показать Win32 API для операций с <code>OVERLAPPED</code> и событиями, а не доказать, что это быстрее обычного копирования.</p>
+<h4>Теория синхронного и асинхронного ввода-вывода</h4>
+<p>В синхронном режиме <code>ReadFile</code> не возвращает управление до завершения операции. Если ожидание занимает много времени, вызывающий поток не может выполнять следующий код. При открытии файла с <code>FILE_FLAG_OVERLAPPED</code> приложение передаёт <code>ReadFile</code> структуру <code>OVERLAPPED</code>; операция может завершиться сразу либо продолжиться после возврата функции. Возврат <code>FALSE</code> с <code>ERROR_IO_PENDING</code> означает, что операция ещё выполняется, а не обычную ошибку.</p>
+<p>Не следует говорить, что любой вызов с <code>FILE_FLAG_OVERLAPPED</code> обязательно мгновенный: поведение зависит от файловой системы и операции. Кроме того, именно эта программа после каждого чтения и записи сразу ждёт завершения, поэтому она не совмещает вычисления с вводом-выводом. Это учебная демонстрация интерфейса, а не конвейер из нескольких одновременных запросов.</p>
+<h4>Что хранится в OVERLAPPED и зачем событие</h4>
+<p>В <code>Offset</code> и <code>OffsetHigh</code> находятся младшие и старшие 32 бита позиции в файле. Для позиции <code>currentOffset</code> программа вычисляет младшую часть маской <code>0xFFFFFFFF</code>, а старшую — сдвигом на 32 бита. Таким образом можно работать с файлами больше 4 ГиБ. <code>hEvent</code> указывает на событие завершения; здесь используются отдельные события для чтения и записи.</p>
+<p>Структуры сначала обнуляются и переиспользуются только после завершения предыдущей операции. Пока ввод-вывод не завершён, нельзя освобождать или менять его буфер и <code>OVERLAPPED</code>. Событие переводится в несигнальное состояние перед новой операцией. <code>WaitForSingleObject</code> ждёт завершения, а <code>GetOverlappedResult</code> проверяет итог и фактически переданное число байтов.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li><code>CreateDummyFile</code> при необходимости создаёт файл, устанавливает его логический конец и закрывает дескриптор. Логический размер сам по себе не доказывает, как физически выделено место на конкретной системе.</li>
+<li>Два вызова <code>CreateFileW</code> открывают источник на чтение и создают результат на запись. Флаг <code>CREATE_ALWAYS</code> у результата обнуляет одноимённый существующий файл.</li>
+<li><code>GetFileSizeEx</code> получает размер источника; ошибки открытия и определения размера проверяются.</li>
+<li><code>CreateEventW</code> создаёт события, буфер рассчитан на 64 КБ, а структуры <code>OVERLAPPED</code> связываются с событиями.</li>
+<li>Цикл вычисляет длину очередного блока, в том числе последнего неполного блока; задаёт смещение и вызывает <code>ReadFile</code>.</li>
+<li>После события и успешного <code>GetOverlappedResult</code> программа получает реальное число считанных байтов и записывает их через <code>WriteFile</code> по тому же смещению.</li>
+<li>При ошибке ожидания программа пытается отменить операцию и дождаться её завершения, прежде чем освобождать буфер. На успех указывают и отсутствие ошибки, и достижение полного размера файла.</li>
+<li>В конце закрываются события и файлы, освобождается буфер; код возврата показывает успех или неуспех.</li>
+</ol>
+<h4>Пример и вопросы для защиты</h4>
+<p>Если файл содержит 150 КБ, понадобятся два полных блока по 64 КБ и последний неполный блок. Размер последнего блока вычисляется по остатку, а не предполагается равным 64 КБ. Процент показывает пройденный объём, но не является проверкой содержимого; для дополнительной проверки можно сравнить хеши исходного и целевого файлов.</p>
+<p><strong>Почему нельзя сразу переиспользовать буфер?</strong> Windows ещё может работать с ним. <strong>Почему `ERROR_IO_PENDING` не ошибка?</strong> Запрос принят, но результат будет позже. <strong>Зачем проверять количество байтов?</strong> Запрошенный и фактический объём не обязаны совпасть. <a href="https://learn.microsoft.com/en-us/windows/win32/fileio/synchronous-and-asynchronous-i-o">Синхронный и асинхронный I/O — Microsoft</a>.</p>
+<h3>Задание 2 Версия А Таблица атрибутов записи MFT</h3>
+<h4>Что программа сравнивает</h4>
+<p>Программа создаёт один временный файл, сначала записывает в него 400 КБ, затем увеличивает тот же файл до 2001 КБ. После каждого изменения она получает его базовую запись MFT и выводит таблицу атрибутов. Это соответствует уточнению «меньше 500 КБ» и «больше 2000 КБ»: здесь килобайт понимается как 1024 байта.</p>
+<p>Обе таблицы относятся к одному файлу в одном запуске. Номер записи MFT помогает это увидеть. После завершения созданный временный файл удаляется. Для выполнения нужен локальный NTFS-том и обычно терминал администратора: при отказе доступа программа выводит код ошибки, а не выдуманную таблицу.</p>
+<h4>Что такое MFT и её атрибуты</h4>
+<p>MFT — главная таблица файлов NTFS. Запись хранит атрибуты, относящиеся к файлу. <code>$STANDARD_INFORMATION</code> содержит стандартные сведения; <code>$FILE_NAME</code> связан с именем; <code>$DATA</code> описывает поток данных. Запись нередко имеет размер 1024 байта, но программа не предполагает это число: она запрашивает размер сегмента у тома.</p>
+<p>У резидентного атрибута значение помещается в саму запись. У нерезидентного данные размещены отдельно, а в записи находится описание размещения и размеров. Атрибуты одного файла могут иметь разную форму. В опыте <code>$DATA</code> размером 400 и 2001 КБ обычно нерезидентен в обоих случаях: не нужно ожидать смены формы только из-за увеличения между этими размерами.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li><code>TemporaryFile</code> и <code>Handle</code> управляют временем жизни временного файла и дескрипторов: при выходе из области видимости вызываются их деструкторы.</li>
+<li><code>GetTempFileNameW</code> создаёт временный файл; <code>CreateFileW</code> открывает его для записи и чтения. При желании папку на NTFS можно передать аргументом.</li>
+<li><code>GetVolumePathNameW</code> и <code>GetVolumeInformationW</code> определяют том и проверяют NTFS; по имени тома программа открывает дескриптор для управляющих запросов.</li>
+<li><code>FSCTL_GET_NTFS_VOLUME_DATA</code> сообщает размер сегмента записи, а <code>GetFileInformationByHandle</code> возвращает идентификатор файла. Индекс записи извлекается из младших 48 бит идентификатора.</li>
+<li><code>WriteSize</code> заполняет файл текстом <code>A</code>, проверяет запись, устанавливает конец файла и вызывает <code>FlushFileBuffers</code>.</li>
+<li><code>FSCTL_GET_NTFS_FILE_RECORD</code> запрашивает байты базовой записи. API может вернуть другую ближайшую занятую запись, поэтому программа сверяет номер и отказывается печатать неподходящий результат.</li>
+<li><code>PrintRecord</code> проверяет сигнатуру <code>FILE</code>, длины и смещения. Она последовательно разбирает заголовки атрибутов и выводит их тип, шестнадцатеричный код, ID, длину в записи, форму и размер данных.</li>
+<li>Если обнаружен <code>$ATTRIBUTE_LIST</code>, программа сообщает об этом: дополнительные записи она не раскрывает. Затем тот же файл увеличивается и повторно анализируется.</li>
+</ol>
+<h4>Как читать таблицу</h4>
+<p>Для <code>$DATA</code> столбец «Данные, Б» описывает размер данных соответствующего атрибута; для других атрибутов это размер их собственного значения. «Запись, Б» — размер самого атрибута в записи MFT, а не размер всего файла. Поэтому вполне возможно увидеть файл на 409600 байт и строку <code>$DATA</code>, занимающую в MFT десятки байтов. Числа и число атрибутов зависят от файла и тома.</p>
+<p><strong>Зачем проверять номер возвращённой записи?</strong> API не гарантирует, что при любом запросе вернёт именно заданный номер. <strong>Выводится ли вся MFT?</strong> Нет, только базовая запись одного временного файла. <strong>Нужно ли считать, что файл полностью внутри MFT?</strong> Нет; при нерезидентном <code>$DATA</code> его содержимое находится вне записи. <a href="https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_get_ntfs_file_record">FSCTL_GET_NTFS_FILE_RECORD — Microsoft</a>.</p>
+<h3>Задание 2 Версия Б Байты MFT и содержимое файла</h3>
+<h4>Чем версия Б отличается от версии А</h4>
+<p>Версия А разбирает заголовки атрибутов и показывает понятные названия. Версия Б показывает две отдельные таблицы: шестнадцатеричные байты базовой записи MFT и символы содержимого временного файла. Это два разных представления и два разных источника данных: запись получается запросом NTFS, а содержимое считывается обычным <code>ReadFile</code>.</p>
+<p>По умолчанию печатаются первые 128 байтов записи и 256 байтов содержимого при каждом размере; программа сообщает и полный размер. <code>--preview</code> выбирает тот же короткий режим, а <code>--full</code> — весь вывод. Полный вывод очень большой: только строки содержимого двух файлов занимают больше 38 тысяч строк.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li><code>WriteSize</code> наполняет временный файл повторяющимся ASCII-шаблоном <code>FILE_CONTENT_...</code>, чтобы символы было видно в консоли, и добивается заданного числа байтов.</li>
+<li>По дескриптору файла и тому получаются номер и размер записи. Как и в версии А, возвращённый номер и длина результата проверяются.</li>
+<li><code>PrintSnapshot</code> печатает в таблице смещение и по 16 байтов записи в шестнадцатеричном виде. В начале корректной записи обычно видны байты <code>46 49 4C 45</code> — ASCII-символы <code>FILE</code>.</li>
+<li><code>PrintFileContent</code> устанавливает позицию в начало, читает файл порциями и печатает смещение и до 64 символов в строке. Она проверяет, сколько байтов действительно прочитано.</li>
+<li><code>ParseArguments</code> выбирает короткий режим по умолчанию или полный с <code>--full</code>; при этом программа отдельно выводит, сколько байтов показано из общего количества.</li>
+<li>Опыт повторяется для второго размера того же временного файла, после чего дескрипторы закрываются и файл удаляется.</li>
+</ol>
+<h4>Что важно объяснить преподавателю</h4>
+<p>При таких размерах содержимое файла обычно нерезидентное: таблица символов не означает, что эти символы физически лежат в записи MFT. Программа прочитала их отдельно через файловую систему. Шестнадцатеричная таблица показывает байты <strong>базовой записи</strong>, а не весь системный файл <code>$MFT</code> и не дополнительные записи из <code>$ATTRIBUTE_LIST</code>.</p>
+<p><strong>Зачем нужны две таблицы?</strong> Чтобы различить метаданные записи и содержимое файла. <strong>Почему данные повторяются?</strong> Такой шаблон специально записан для опыта. <strong>Почему по умолчанию показана только часть?</strong> Чтобы вывод оставался читаемым; полный вывод можно включить явно.</p>
+<h3>Задание 3 Логический и выделенный размер</h3>
+<h4>Теория</h4>
+<p>Логический размер — количество байтов содержимого файла. Выделенный размер — сведения файловой системы о выделенном пространстве; он может отличаться из-за размера кластера и особенностей файла. Файловая система, сжатие, разреженность и резидентное хранение влияют на интерпретацию, поэтому нельзя обещать заранее строго 0 и 4096 байтов для любых 200 и 2000 байтов данных.</p>
+<p><code>FILE_STANDARD_INFO.AllocationSize</code> возвращает значение выделения, сообщаемое файловой системой. <code>GetCompressedFileSizeW</code> имеет другую семантику: для обычного несжатого и неразреженного файла она возвращает размер файла. Эти значения полезно сравнить, но нельзя считать их универсальным измерением фактического расхода физического устройства.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li><code>investigateFile</code> создаёт файл с <code>CREATE_ALWAYS</code>; существующие <code>small_file.txt</code> и <code>large_file.txt</code> в рабочем каталоге будут перезаписаны.</li>
+<li>Буфер заполняется символами <code>A</code>; <code>WriteFile</code> записывает 200 или 2000 байтов, а программа проверяет результат и фактическое число байтов.</li>
+<li><code>GetFileInformationByHandleEx(..., FileStandardInfo, ...)</code> заполняет <code>FILE_STANDARD_INFO</code>; значение <code>AllocationSize</code> сохраняется до закрытия дескриптора.</li>
+<li>После закрытия вызывается <code>GetCompressedFileSizeW</code>; младшая и старшая части результата объединяются в 64-битное число, а признак ошибки проверяется через <code>GetLastError</code>.</li>
+<li>Программа печатает оба значения. Успешная запись — не доказательство того, что <code>AllocationSize</code> обязан равняться заранее выбранному числу.</li>
+</ol>
+<p><strong>Что сравнивают 200 и 2000 байтов?</strong> Два обычных небольших файла, условия для которых могут привести к разному способу размещения. <strong>Почему 4096 может появиться?</strong> Например, из-за выделения кластера размером 4 КБ. <strong>Всегда ли маленький файл даст ноль?</strong> Нет, это зависит от конкретной файловой системы и файла.</p>
+<h3>Задание 4 Синхронное чтение и остановка тиков</h3>
+<h4>Теория</h4>
+<p>Синхронное чтение задерживает выполнение вызывающего потока до возвращения <code>ReadFile</code>. Если этот же поток отвечает за события интерфейса, во время долгой операции он не может обрабатывать их. Здесь графического интерфейса нет: консольные тики служат простой моделью полезной работы одного потока.</p>
+<p>Время зависит от кэша и диска. На быстром устройстве или при повторном чтении пауза может быть короткой. Пока выполняется <code>Sleep</code>, поток ждёт, а не непрерывно занимает процессор. Блокировка одного потока не означает автоматическую остановку всех потоков процесса.</p>
+<h4>Разбор программы по шагам</h4>
+<ol>
+<li>Если путь не передан, программа сама создаёт в папке временных файлов уникальный тестовый файл размером 256 МБ. <code>GetTempFileNameW</code> выбирает имя, а <code>CreateFileW</code> с <code>CREATE_ALWAYS</code> открывает файл для записи. Временный файл удаляется при выходе. Вместо него можно передать путь к существующему файлу аргументом командной строки.</li>
+<li>После подготовки файла цикл печатает тики и несколько раз проверяет клавиатуру через <code>_kbhit</code>; между проверками вызывается <code>Sleep(50)</code>.</li>
+<li><code>Q</code> завершает программу. По <code>R</code> открывается созданный или указанный файл; при ошибке выводится код, а программа возвращается к тикам.</li>
+<li><code>QueryPerformanceCounter</code> фиксирует начало измерения. Цикл синхронно вызывает <code>ReadFile</code> с буфером 8 МБ до достижения конца файла либо до ошибки.</li>
+<li>Во время этого цикла код, печатающий тики, не выполняется. После чтения подсчитываются байты и время, дескриптор закрывается, тики продолжаются.</li>
+</ol>
+<p><strong>Почему тики пропадают?</strong> Один поток занят чтением и не исполняет следующий код. <strong>Всегда ли будет заметное зависание?</strong> Нет, это зависит от длительности чтения. <strong>Что изменилось бы в реальном GUI?</strong> Длительную работу обычно выносят из потока интерфейса или используют асинхронный механизм.</p>
+<h3>Словарь к лабораторной №3</h3>
+<ul>
+<li><strong>MFT</strong> — главная таблица файлов NTFS; содержит записи и атрибуты файлов и каталогов.</li>
+<li><strong>Запись MFT</strong> — структурированная запись файловой системы; в работе запрашивается базовая запись временного файла.</li>
+<li><strong>Атрибут NTFS</strong> — часть записи, описывающая сведения файла или поток его данных.</li>
+<li><strong>$DATA</strong> — атрибут данных; бывает резидентным или нерезидентным.</li>
+<li><strong>$FILE_NAME</strong> — атрибут со сведениями об имени файла.</li>
+<li><strong>$ATTRIBUTE_LIST</strong> — атрибут, который может указывать на другие записи с атрибутами файла.</li>
+<li><strong>Резидентный атрибут</strong> — его значение находится внутри записи MFT.</li>
+<li><strong>Нерезидентный атрибут</strong> — его значение хранится вне записи, а атрибут содержит описание его размещения.</li>
+<li><strong>Кластер</strong> — единица распределения пространства файловой системы для нерезидентных данных; размер определяется томом.</li>
+<li><strong>LCN</strong> — номер логического кластера относительно тома.</li>
+<li><strong>VCN</strong> — номер виртуального кластера относительно потока данных файла.</li>
+<li><strong>Экстент</strong> — непрерывный диапазон размещения; один файл может занимать несколько таких диапазонов.</li>
+<li><strong>Логический размер</strong> — число байтов содержимого файла.</li>
+<li><strong>AllocationSize</strong> — значение выделенного размера, сообщённое файловой системой; его нельзя без условий считать точным расходом устройства.</li>
+<li><strong>Смещение</strong> — позиция в байтах относительно начала файла или записи.</li>
+<li><strong>OVERLAPPED</strong> — структура для параметров и состояния перекрываемой операции ввода-вывода.</li>
+<li><strong>Событие</strong> — объект синхронизации; в задании используется для ожидания завершения операции.</li>
+<li><strong>ERROR_IO_PENDING</strong> — операция принята и ещё выполняется; результат следует дождаться.</li>
+<li><strong>FSCTL_GET_NTFS_FILE_RECORD</strong> — управляющий запрос записи NTFS; возвращённый номер необходимо проверить.</li>
+<li><strong>Синхронный вызов</strong> — вызов возвращает результат после завершения операции.</li>
+<li><strong>Асинхронная операция</strong> — операция может продолжаться после возврата вызывающей функции.</li>
+<li><strong>Буфер</strong> — область памяти, в которую читаются данные или из которой выполняется запись.</li>
+</ul></div></section><section class="task-card" id="breakdown"><div class="task-header"><h2 class="task-title">Разбор программ по блокам строк</h2></div><div class="task-body"><h3>Задание 1: Асинхронное копирование — task1_async_copy_overlapped.cpp</h3><p>Открываем два файла с FILE_FLAG_OVERLAPPED, создаём события и для каждого блока задаём 64-битное смещение. После ReadFile и WriteFile ждём событие и проверяем GetOverlappedResult. Операции выполняются последовательно: другой работы между запросом и ожиданием нет. При сбое возвращается ненулевой код.</p><details><summary>Строки 1–8: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
@@ -246,7 +358,7 @@ int main() {
     delete[] buffer;
 
     return success &amp;&amp; currentOffset == static_cast&lt;ULONGLONG&gt;(fileSize.QuadPart) ? 0 : 1;
-}</pre><p>Закрывает полученный дескриптор; после этого пользоваться им нельзя.</p></details><h3>Задание 2: Таблица записи MFT файла — task2_mft_resident_theory.cpp</h3><p>GetFileInformationByHandle получает идентификатор файла. Через FSCTL_GET_NTFS_VOLUME_DATA программа узнаёт размер записи; через FSCTL_GET_NTFS_FILE_RECORD получает байты базовой записи MFT. Она сверяет номер возвращённой записи, проверяет границы, читает заголовок и перечисляет атрибуты: тип, код, ID, длину, форму и размер данных. При наличии $ATTRIBUTE_LIST расширения отмечаются, но не читаются.</p><details><summary>Строки 1–17: Лабораторная №3, задание 2: чтение записи MFT одного файла.</summary><pre>// Лабораторная №3, задание 2: чтение записи MFT одного файла.
+}</pre><p>Закрывает полученный дескриптор; после этого пользоваться им нельзя.</p></details><h3>Задание 2: Таблица записи MFT файла — task2_mft_resident_theory.cpp</h3><p>Версия А создаёт и исследует временный файл. Подробная теория — в начале страницы.</p><details><summary>Строки 1–20</summary><pre>// Лабораторная №3, задание 2: чтение записи MFT одного файла.
 // MSVC: cl /EHsc /utf-8 task2_mft_resident_theory.cpp
 // MinGW-w64: g++ -std=c++17 -municode task2_mft_resident_theory.cpp -o task2.exe
 // Запуск: task2.exe [папка_на_NTFS]  (обычно нужен терминал администратора).
@@ -262,10 +374,10 @@ int main() {
 #include &lt;iostream&gt;
 #include &lt;string&gt;
 #include &lt;vector&gt;
-</pre></details><details><summary>Строки 18–30: Дескрипторы и временный файл освобождаются также при ошибках.</summary><pre>// Дескрипторы и временный файл освобождаются также при ошибках.
+
+// Дескрипторы и временный файл освобождаются также при ошибках.
 struct Handle {
-    HANDLE value = INVALID_HANDLE_VALUE;
-    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
+    HANDLE value = INVALID_HANDLE_VALUE;</pre></details><details><summary>Строки 21–40</summary><pre>    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
     Handle() = default;
     Handle(const Handle&amp;) = delete;
     Handle&amp; operator=(const Handle&amp;) = delete;
@@ -274,7 +386,8 @@ struct TemporaryFile {
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
-</pre><p>Закрывает полученный дескриптор; после этого пользоваться им нельзя.</p></details><details><summary>Строки 31–54: Читаем поля по смещениям, не предполагая выравнивание указателя.</summary><pre>// Читаем поля по смещениям, не предполагая выравнивание указателя.
+
+// Читаем поля по смещениям, не предполагая выравнивание указателя.
 template&lt;class T&gt; bool ReadField(const BYTE* data, size_t size, size_t offset, T&amp; result) {
     if (offset &gt; size || sizeof(T) &gt; size - offset) return false;
     std::memcpy(&amp;result, data + offset, sizeof(T));
@@ -283,8 +396,7 @@ template&lt;class T&gt; bool ReadField(const BYTE* data, size_t size, size_t off
 
 const wchar_t* AttributeName(DWORD type) {
     switch (type) {
-    case 0x10: return L&quot;$STANDARD_INFORMATION&quot;;
-    case 0x20: return L&quot;$ATTRIBUTE_LIST&quot;;
+    case 0x10: return L&quot;$STANDARD_INFORMATION&quot;;</pre><p>Закрывает дескриптор после использования.</p></details><details><summary>Строки 41–60</summary><pre>    case 0x20: return L&quot;$ATTRIBUTE_LIST&quot;;
     case 0x30: return L&quot;$FILE_NAME&quot;;
     case 0x40: return L&quot;$OBJECT_ID&quot;;
     case 0x50: return L&quot;$SECURITY_DESCRIPTOR&quot;;
@@ -297,12 +409,13 @@ const wchar_t* AttributeName(DWORD type) {
     case 0xc0: return L&quot;$REPARSE_POINT&quot;;
     case 0xd0: return L&quot;$EA_INFORMATION&quot;;
     case 0xe0: return L&quot;$EA&quot;;
-    default: return L&quot;Другой атрибут&quot;;</pre><p>Копирует поле из буфера только после проверки доступной длины.</p></details><details><summary>Строки 55–57: Продолжение программы</summary><pre>    }
+    default: return L&quot;Другой атрибут&quot;;
+    }
 }
-</pre></details><details><summary>Строки 58–81: Таблица строится по байтам настоящей записи, полученной от NTFS.</summary><pre>// Таблица строится по байтам настоящей записи, полученной от NTFS.
+
+// Таблица строится по байтам настоящей записи, полученной от NTFS.
 bool PrintRecord(const BYTE* record, size_t length) {
-    if (length &lt; 24 || std::memcmp(record, &quot;FILE&quot;, 4) != 0) {
-        std::wcerr &lt;&lt; L&quot;Некорректная сигнатура или длина записи MFT.\n&quot;;
+    if (length &lt; 24 || std::memcmp(record, &quot;FILE&quot;, 4) != 0) {</pre></details><details><summary>Строки 61–80</summary><pre>        std::wcerr &lt;&lt; L&quot;Некорректная сигнатура или длина записи MFT.\n&quot;;
         return false;
     }
     WORD first = 0, sequence = 0, flags = 0;
@@ -321,8 +434,8 @@ bool PrintRecord(const BYTE* record, size_t length) {
                &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
     size_t pos = first;
     bool hasAttributeList = false;
-    bool endMarker = false;
-    while (pos &lt; used) {</pre><p>Разбирает байты записи и печатает таблицу атрибутов после проверок границ.</p><p>Копирует поле из буфера только после проверки доступной длины.</p></details><details><summary>Строки 82–105: Продолжение программы</summary><pre>        DWORD type = 0, attrLength = 0;
+    bool endMarker = false;</pre></details><details><summary>Строки 81–100</summary><pre>    while (pos &lt; used) {
+        DWORD type = 0, attrLength = 0;
         if (!ReadField(record, used, pos, type)) break;
         if (type == 0xffffffff) { endMarker = true; break; }
         if (!ReadField(record, used, pos + 4, attrLength) || attrLength &lt; 24 ||
@@ -340,12 +453,12 @@ bool PrintRecord(const BYTE* record, size_t length) {
                 return false;
             }
         } else {
-            DWORD residentSize = 0;
-            WORD valueOffset = 0;
+            DWORD residentSize = 0;</pre></details><details><summary>Строки 101–120</summary><pre>            WORD valueOffset = 0;
             if (!ReadField(record, pos + attrLength, pos + 16, residentSize) ||
                 !ReadField(record, pos + attrLength, pos + 20, valueOffset) ||
                 valueOffset &gt; attrLength || residentSize &gt; attrLength - valueOffset) {
-                std::wcerr &lt;&lt; L&quot;Некорректный резидентный атрибут.\n&quot;;</pre><p>Копирует поле из буфера только после проверки доступной длины.</p></details><details><summary>Строки 106–125: Продолжение программы</summary><pre>                return false;
+                std::wcerr &lt;&lt; L&quot;Некорректный резидентный атрибут.\n&quot;;
+                return false;
             }
             dataSize = residentSize;
         }
@@ -359,12 +472,12 @@ bool PrintRecord(const BYTE* record, size_t length) {
         pos += attrLength;
     }
     std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
-    if (!endMarker) { std::wcerr &lt;&lt; L&quot;Не найден конец списка атрибутов.\n&quot;; return false; }
-    if (hasAttributeList)
+    if (!endMarker) { std::wcerr &lt;&lt; L&quot;Не найден конец списка атрибутов.\n&quot;; return false; }</pre></details><details><summary>Строки 121–140</summary><pre>    if (hasAttributeList)
         std::wcout &lt;&lt; L&quot;Есть $ATTRIBUTE_LIST: дополнительные записи MFT здесь не раскрыты.\n&quot;;
     return true;
 }
-</pre></details><details><summary>Строки 126–149: Записываем указанное количество байтов в один и тот же файл.</summary><pre>// Записываем указанное количество байтов в один и тот же файл.
+
+// Записываем указанное количество байтов в один и тот же файл.
 bool WriteSize(HANDLE file, DWORD size) {
     LARGE_INTEGER zero = {};
     if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
@@ -378,8 +491,7 @@ bool WriteSize(HANDLE file, DWORD size) {
     }
     return SetEndOfFile(file) &amp;&amp; FlushFileBuffers(file);
 }
-
-bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
+</pre><p>Записывает данные; ошибка и неполная запись проверяются.</p></details><details><summary>Строки 141–160</summary><pre>bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size) {
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
     input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
@@ -387,7 +499,8 @@ bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
     std::vector&lt;BYTE&gt; buffer(sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) + recordSize - 1);
     DWORD returned = 0;
     if (!DeviceIoControl(volume, FSCTL_GET_NTFS_FILE_RECORD, &amp;input, sizeof(input),
-                         buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;returned, nullptr)) {</pre><p>Запрашивает запись; возвращаемое состояние и число записанных байтов важны для проверки результата.</p><p>Запрашивает байты одной записи MFT; нужно проверить возвращённый номер.</p><p>Передаёт файловой системе или устройству управляющий запрос и получает ответ.</p><p>Получает и проверяет запись MFT для очередного размера того же файла.</p></details><details><summary>Строки 150–173: Продолжение программы</summary><pre>        std::wcerr &lt;&lt; L&quot;FSCTL_GET_NTFS_FILE_RECORD: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
+                         buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;returned, nullptr)) {
+        std::wcerr &lt;&lt; L&quot;FSCTL_GET_NTFS_FILE_RECORD: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
         return false;
     }
     if (returned &lt; headerSize) { std::wcerr &lt;&lt; L&quot;Ответ NTFS слишком короткий.\n&quot;; return false; }
@@ -397,8 +510,7 @@ bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
         std::wcerr &lt;&lt; L&quot;NTFS вернула другую запись; вывод отменён.\n&quot;;
         return false;
     }
-    if (output-&gt;FileRecordLength &gt; returned - headerSize || output-&gt;FileRecordLength &gt; recordSize) {
-        std::wcerr &lt;&lt; L&quot;Некорректный размер записи в ответе NTFS.\n&quot;;
+    if (output-&gt;FileRecordLength &gt; returned - headerSize || output-&gt;FileRecordLength &gt; recordSize) {</pre><p>Передаёт NTFS управляющий запрос; результат и возвращённая длина проверяются.</p></details><details><summary>Строки 161–180</summary><pre>        std::wcerr &lt;&lt; L&quot;Некорректный размер записи в ответе NTFS.\n&quot;;
         return false;
     }
     std::wcout &lt;&lt; L&quot;\nФайл: &quot; &lt;&lt; path &lt;&lt; L&quot;\nРазмер: &quot; &lt;&lt; size &lt;&lt; L&quot; байт (&quot;
@@ -410,14 +522,14 @@ int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
     if (argc &gt; 2) { std::wcerr &lt;&lt; L&quot;Использование: task2.exe [папка_на_NTFS]\n&quot;; return 1; }
-    wchar_t directory[MAX_PATH] = {};</pre><p>Запрашивает байты одной записи MFT; нужно проверить возвращённый номер.</p><p>Разбирает байты записи и печатает таблицу атрибутов после проверок границ.</p></details><details><summary>Строки 174–197: Продолжение программы</summary><pre>    if (argc == 2) {
+    wchar_t directory[MAX_PATH] = {};
+    if (argc == 2) {
         DWORD n = GetFullPathNameW(argv[1], MAX_PATH, directory, nullptr);
         if (!n || n &gt;= MAX_PATH) { std::wcerr &lt;&lt; L&quot;Неверный путь к папке.\n&quot;; return 1; }
     } else {
         DWORD n = GetTempPathW(MAX_PATH, directory);
         if (!n || n &gt;= MAX_PATH) {
-            std::wcerr &lt;&lt; L&quot;Не удалось получить путь к временной папке.\n&quot;; return 1;
-        }
+            std::wcerr &lt;&lt; L&quot;Не удалось получить путь к временной папке.\n&quot;; return 1;</pre></details><details><summary>Строки 181–200</summary><pre>        }
     }
     TemporaryFile temp;
     if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
@@ -425,7 +537,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -433,10 +545,10 @@ int wmain(int argc, wchar_t* argv[]) {
     if (!GetVolumePathNameW(temp.path, root, MAX_PATH) ||
         !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
         std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
-    }</pre><p>Открывает или создаёт файл; результат необходимо сравнить с INVALID_HANDLE_VALUE.</p><p>Позволяет проверить тип файловой системы на томе.</p><p>Создаёт уникальный временный файл, не перезаписывая файл с заранее известным именем.</p></details><details><summary>Строки 198–221: Продолжение программы</summary><pre>    if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
-        std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
     }
-    if (!GetVolumeNameForVolumeMountPointW(root, volumeName, MAX_PATH)) {
+    if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
+        std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
+    }</pre><p>Открывает созданный тестовый файл для записи, перезаписывая его содержимое.</p><p>Выбирает и создаёт уникальное имя временного файла.</p></details><details><summary>Строки 201–220</summary><pre>    if (!GetVolumeNameForVolumeMountPointW(root, volumeName, MAX_PATH)) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить имя тома: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
     std::wstring volumePath = volumeName;
@@ -455,8 +567,8 @@ int wmain(int argc, wchar_t* argv[]) {
         returned &lt; sizeof(info) || info.BytesPerFileRecordSegment == 0 ||
         info.BytesPerFileRecordSegment &gt; 1024 * 1024) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить размер записи NTFS; код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
-    }
-    BY_HANDLE_FILE_INFORMATION fileInfo = {};</pre><p>Открывает или создаёт файл; результат необходимо сравнить с INVALID_HANDLE_VALUE.</p><p>Запрашивает параметры тома NTFS, включая размер сегмента записи.</p><p>Передаёт файловой системе или устройству управляющий запрос и получает ответ.</p></details><details><summary>Строки 222–237: Продолжение программы</summary><pre>    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
+    }</pre><p>Передаёт NTFS управляющий запрос; результат и возвращённая длина проверяются.</p></details><details><summary>Строки 221–237</summary><pre>    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить ID файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
     constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
@@ -471,7 +583,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
-}</pre><p>Читает сведения по открытому файлу; идентификатор помогает выбрать запись MFT.</p><p>Получает и проверяет запись MFT для очередного размера того же файла.</p></details><h3>Задание 2 — версия Б: байты записи и содержимое файла</h3><p>Один временный файл записывается сначала размером 400 КБ, затем 2001 КБ. Для каждого размера PrintSnapshot запрашивает базовую запись MFT, сверяет её номер и печатает байты в шестнадцатеричном виде. Затем PrintFileContent считывает сам файл через ReadFile и выводит смещение и текст.</p><p>По умолчанию и с --preview показываются первые 128 байт записи MFT и первые 256 байт содержимого для каждого размера. Параметр --full выводит всё и может занять более 38 тысяч строк. Программа пишет, сколько байтов показано и сколько всего.</p><p>Байты базовой записи MFT и содержимое файла — разные вещи: у этих размеров $DATA обычно нерезидентен, поэтому содержимое находится вне записи. Файл содержит повторяющийся читаемый текстовый шаблон и удаляется после опыта. Если есть дополнительные записи через $ATTRIBUTE_LIST, вывод базовой записи не включает их.</p><details><summary>Версия Б, строки 1–24</summary><pre>// Лабораторная №3, задание 2, версия Б: байты записи MFT и содержимое файла.
+}</pre></details><h3>Задание 2 — версия Б: байты записи и содержимое файла</h3><p>Версия Б выводит байты записи MFT и отдельно содержимое файла. Подробная теория — в начале страницы.</p><details><summary>Строки 1–20</summary><pre>// Лабораторная №3, задание 2, версия Б: байты записи MFT и содержимое файла.
 // MSVC: cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe
 // MinGW-w64: g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe
 // Запуск: task2b.exe [папка_на_NTFS] [--full]  (обычно нужен терминал администратора).
@@ -490,11 +602,11 @@ int wmain(int argc, wchar_t* argv[]) {
 
 // Дескрипторы и временный файл освобождаются также при ошибках.
 struct Handle {
-    HANDLE value = INVALID_HANDLE_VALUE;
-    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
+    HANDLE value = INVALID_HANDLE_VALUE;</pre></details><details><summary>Строки 21–40</summary><pre>    ~Handle() { if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) CloseHandle(value); }
     Handle() = default;
     Handle(const Handle&amp;) = delete;
-    Handle&amp; operator=(const Handle&amp;) = delete;</pre></details><details><summary>Версия Б, строки 25–48</summary><pre>};
+    Handle&amp; operator=(const Handle&amp;) = delete;
+};
 struct TemporaryFile {
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
@@ -509,15 +621,15 @@ bool WriteSize(HANDLE file, DWORD size) {
     std::vector&lt;char&gt; block(64 * 1024);
     for (size_t i = 0; i &lt; block.size(); ++i) block[i] = pattern[i % pattern.size()];
     DWORD total = 0;
-    while (total &lt; size) {
-        DWORD requested = (std::min)(static_cast&lt;DWORD&gt;(block.size()), size - total);
+    while (total &lt; size) {</pre><p>Закрывает дескриптор после использования.</p></details><details><summary>Строки 41–60</summary><pre>        DWORD requested = (std::min)(static_cast&lt;DWORD&gt;(block.size()), size - total);
         DWORD written = 0;
         if (!WriteFile(file, block.data(), requested, &amp;written, nullptr) || written == 0) return false;
         total += written;
     }
     return SetEndOfFile(file) &amp;&amp; FlushFileBuffers(file);
 }
-</pre></details><details><summary>Версия Б, строки 49–72</summary><pre>// Печатаем два столбца с содержимым самого файла, считанным через ReadFile.
+
+// Печатаем два столбца с содержимым самого файла, считанным через ReadFile.
 bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
     LARGE_INTEGER zero = {};
     if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
@@ -528,8 +640,7 @@ bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
                &lt;&lt; L&quot;| Смещение, Б | Содержимое (символы)                                             |\n&quot;;
     while (offset &lt; limit) {
         DWORD requested = (std::min)(static_cast&lt;DWORD&gt;(sizeof(buffer)), limit - offset);
-        DWORD read = 0;
-        if (!ReadFile(file, buffer, requested, &amp;read, nullptr) || read != requested) return false;
+        DWORD read = 0;</pre><p>Читает данные; программа проверяет результат и число прочитанных байтов.</p><p>Записывает данные; ошибка и неполная запись проверяются.</p></details><details><summary>Строки 61–80</summary><pre>        if (!ReadFile(file, buffer, requested, &amp;read, nullptr) || read != requested) return false;
         std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::right &lt;&lt; std::setw(11) &lt;&lt; offset &lt;&lt; L&quot; | &quot;;
         std::wstring line;
         line.reserve(sizeof(buffer));
@@ -540,15 +651,15 @@ bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
     }
     std::wcout &lt;&lt; L&quot;Выведено &quot; &lt;&lt; offset &lt;&lt; L&quot; из &quot; &lt;&lt; size &lt;&lt; L&quot; байт содержимого файла.\n&quot;;
     if (preview &amp;&amp; offset &lt; size) std::wcout &lt;&lt; L&quot;Показано начало файла; --full выводит всё.\n&quot;;
-    return static_cast&lt;bool&gt;(std::wcout);</pre></details><details><summary>Версия Б, строки 73–96</summary><pre>}
+    return static_cast&lt;bool&gt;(std::wcout);
+}
 
 // FSCTL возвращает базовую запись MFT; по умолчанию показываем её начало.
 bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size, bool preview) {
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
     input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
-    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
-    std::vector&lt;BYTE&gt; buffer(sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) + recordSize - 1);
+    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);</pre><p>Читает данные; программа проверяет результат и число прочитанных байтов.</p></details><details><summary>Строки 81–100</summary><pre>    std::vector&lt;BYTE&gt; buffer(sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) + recordSize - 1);
     DWORD returned = 0;
     if (!DeviceIoControl(volume, FSCTL_GET_NTFS_FILE_RECORD, &amp;input, sizeof(input),
                          buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;returned, nullptr)) {
@@ -563,11 +674,11 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
         return false;
     }
     if (output-&gt;FileRecordLength &gt; returned - headerSize || output-&gt;FileRecordLength &gt; recordSize ||
-        output-&gt;FileRecordLength &lt; 4 || std::memcmp(output-&gt;FileRecordBuffer, &quot;FILE&quot;, 4) != 0) {</pre></details><details><summary>Версия Б, строки 97–120</summary><pre>        std::wcerr &lt;&lt; L&quot;Некорректная запись MFT в ответе NTFS.\n&quot;;
+        output-&gt;FileRecordLength &lt; 4 || std::memcmp(output-&gt;FileRecordBuffer, &quot;FILE&quot;, 4) != 0) {
+        std::wcerr &lt;&lt; L&quot;Некорректная запись MFT в ответе NTFS.\n&quot;;
         return false;
     }
-    std::wcout &lt;&lt; L&quot;\nФайл: &quot; &lt;&lt; path &lt;&lt; L&quot;\nРазмер: &quot; &lt;&lt; size &lt;&lt; L&quot; байт (&quot;
-               &lt;&lt; size / 1024 &lt;&lt; L&quot; КБ)\nНомер записи MFT: &quot; &lt;&lt; recordIndex &lt;&lt; L&quot;\n&quot;;
+    std::wcout &lt;&lt; L&quot;\nФайл: &quot; &lt;&lt; path &lt;&lt; L&quot;\nРазмер: &quot; &lt;&lt; size &lt;&lt; L&quot; байт (&quot;</pre><p>Передаёт NTFS управляющий запрос; результат и возвращённая длина проверяются.</p></details><details><summary>Строки 101–120</summary><pre>               &lt;&lt; size / 1024 &lt;&lt; L&quot; КБ)\nНомер записи MFT: &quot; &lt;&lt; recordIndex &lt;&lt; L&quot;\n&quot;;
     std::wcout &lt;&lt; L&quot;\nБАЙТЫ ЗАПИСИ MFT: смещение и 16-ричные байты\n&quot;
                &lt;&lt; L&quot;| Смещение | Байты записи MFT                                 |\n&quot;;
     DWORD recordLimit = preview ? (std::min)(output-&gt;FileRecordLength, DWORD(128)) : output-&gt;FileRecordLength;
@@ -586,7 +697,7 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
         std::wcerr &lt;&lt; L&quot;Ошибка чтения или вывода содержимого файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
         return false;
     }
-    return true;</pre></details><details><summary>Версия Б, строки 121–144</summary><pre>}
+    return true;</pre></details><details><summary>Строки 121–140</summary><pre>}
 
 // Без параметров печатается только начало; --full включает полный вывод.
 bool ParseArguments(int argc, wchar_t* argv[], bool&amp; preview, const wchar_t*&amp; folder) {
@@ -605,11 +716,11 @@ int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
     bool preview;
-    const wchar_t* folder;
-    if (!ParseArguments(argc, argv, preview, folder)) {
+    const wchar_t* folder;</pre></details><details><summary>Строки 141–160</summary><pre>    if (!ParseArguments(argc, argv, preview, folder)) {
         std::wcerr &lt;&lt; L&quot;Использование: task2b.exe [папка_на_NTFS] [--full]\n&quot;;
         return 1;
-    }</pre></details><details><summary>Версия Б, строки 145–168</summary><pre>    wchar_t directory[MAX_PATH] = {};
+    }
+    wchar_t directory[MAX_PATH] = {};
     if (folder) {
         DWORD n = GetFullPathNameW(folder, MAX_PATH, directory, nullptr);
         if (!n || n &gt;= MAX_PATH) { std::wcerr &lt;&lt; L&quot;Неверный путь к папке.\n&quot;; return 1; }
@@ -624,15 +735,15 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcerr &lt;&lt; L&quot;Не удалось создать временный файл: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
     Handle file;
-    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,</pre><p>Выбирает и создаёт уникальное имя временного файла.</p></details><details><summary>Строки 161–180</summary><pre>                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
     wchar_t root[MAX_PATH] = {}, fsName[MAX_PATH] = {}, volumeName[MAX_PATH] = {};
     if (!GetVolumePathNameW(temp.path, root, MAX_PATH) ||
         !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
-        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;</pre></details><details><summary>Версия Б, строки 169–192</summary><pre>    }
+        std::wcerr &lt;&lt; L&quot;Не удалось определить файловую систему: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
+    }
     if (_wcsicmp(fsName, L&quot;NTFS&quot;) != 0) {
         std::wcerr &lt;&lt; L&quot;Нужен локальный том NTFS; обнаружено: &quot; &lt;&lt; fsName &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -643,8 +754,7 @@ int wmain(int argc, wchar_t* argv[]) {
     if (!volumePath.empty() &amp;&amp; volumePath.back() == L&#x27;\\&#x27;) volumePath.pop_back();
     Handle volume;
     volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                               nullptr, OPEN_EXISTING, 0, nullptr);
-    if (volume.value == INVALID_HANDLE_VALUE) {
+                               nullptr, OPEN_EXISTING, 0, nullptr);</pre><p>Открывает созданный тестовый файл для записи, перезаписывая его содержимое.</p></details><details><summary>Строки 181–200</summary><pre>    if (volume.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Не удалось открыть том: &quot; &lt;&lt; GetLastError()
                    &lt;&lt; L&quot;. Запустите терминал от администратора.\n&quot;; return 1;
     }
@@ -655,15 +765,15 @@ int wmain(int argc, wchar_t* argv[]) {
         returned &lt; sizeof(info) || info.BytesPerFileRecordSegment == 0 ||
         info.BytesPerFileRecordSegment &gt; 1024 * 1024) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить размер записи NTFS; код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
-    }</pre></details><details><summary>Версия Б, строки 193–209</summary><pre>    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    }
+    BY_HANDLE_FILE_INFORMATION fileInfo = {};
     if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
         std::wcerr &lt;&lt; L&quot;Не удалось получить ID файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
     constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
     ULONGLONG index = ((static_cast&lt;ULONGLONG&gt;(fileInfo.nFileIndexHigh) &lt;&lt; 32) |
                         fileInfo.nFileIndexLow) &amp; INDEX_MASK;
-    const DWORD sizes[] = {400 * 1024, 2001 * 1024};
-    for (DWORD size : sizes) {
+    const DWORD sizes[] = {400 * 1024, 2001 * 1024};</pre><p>Передаёт NTFS управляющий запрос; результат и возвращённая длина проверяются.</p></details><details><summary>Строки 201–209</summary><pre>    for (DWORD size : sizes) {
         if (!WriteSize(file.value, size)) {
             std::wcerr &lt;&lt; L&quot;Ошибка записи файла: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
         }
@@ -748,29 +858,65 @@ int main() {
     bool largeOk = investigateFile(L&quot;large_file.txt&quot;, 2000);
 
     return smallOk &amp;&amp; largeOk ? 0 : 1;
-}</pre></details><h3>Задание 4: Синхронное чтение и тики — task4_sync_blocking_demo.cpp</h3><p>Цикл опрашивает клавиатуру и печатает тики. При R открывается указанный файл и последовательно читается до конца. Время измеряется QueryPerformanceCounter; пауза зависит от устройства и кэша, поэтому может быть малозаметна.</p><details><summary>Строки 1–17: Продолжение программы</summary><pre>#include &lt;windows.h&gt;
+}</pre></details><h3>Задание 4: Синхронное чтение и тики — task4_sync_blocking_demo.cpp</h3><p>Без аргумента программа создаёт временный файл 256 МБ. По R она читает его синхронно; Q завершает работу.</p><details><summary>Строки 1–20</summary><pre>#include &lt;windows.h&gt;
 #include &lt;conio.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;vector&gt;
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+// Тестовый файл создаётся в уникальном временном имени и очищается при выходе.
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;io3&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_TEMPORARY, nullptr);</pre><p>Создаёт уникальный временный файл; CREATE_ALWAYS готовит его заново.</p><p>Открывает созданный тестовый файл для записи, перезаписывая его содержимое.</p><p>Выбирает и создаёт уникальное имя временного файла.</p></details><details><summary>Строки 21–40</summary><pre>    if (file == INVALID_HANDLE_VALUE) return false;
+    std::vector&lt;char&gt; block(1024 * 1024, &#x27;A&#x27;);
+    bool ok = true;
+    for (int i = 0; i &lt; 256; ++i) {
+        DWORD written = 0;
+        if (!WriteFile(file, block.data(), static_cast&lt;DWORD&gt;(block.size()), &amp;written, nullptr) ||
+            written != block.size()) { ok = false; break; }
+    }
+    if (ok &amp;&amp; !FlushFileBuffers(file)) ok = false;
+    CloseHandle(file);
+    return ok;
+}
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (argc != 2) {
-        std::wcout &lt;&lt; L&quot;Использование: task4.exe \&quot;путь к большому файлу\&quot;\n&quot;;
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task4.exe [путь к файлу]\n&quot;;
         return 1;
+    }
+    TemporaryFile temp;</pre><p>Записывает данные; ошибка и неполная запись проверяются.</p><p>Закрывает дескриптор после использования.</p></details><details><summary>Строки 41–60</summary><pre>    std::wstring filePath;
+    if (argc == 2) filePath = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Создаём временный тестовый файл 256 МБ, подождите...\n&quot; &lt;&lt; std::flush;
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать тестовый файл; проверьте свободное место и права.\n&quot;;
+            return 1;
+        }
+        filePath = temp.path;
+        std::wcout &lt;&lt; L&quot;Тестовый файл: &quot; &lt;&lt; filePath &lt;&lt; L&quot;\n&quot;;
     }
     std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
     int tick = 0;
     for (;;) {
-        std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;</pre></details><details><summary>Строки 18–41: В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.</summary><pre>        // В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.
+        std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;
+        // В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.
         for (int i = 0; i &lt; 10; ++i) {
             if (_kbhit()) {
                 int key = _getch();
-                if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
-                if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
-                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;</pre><p>Создаёт уникальный временный файл; CREATE_ALWAYS готовит его заново.</p></details><details><summary>Строки 61–80</summary><pre>                if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
+                    HANDLE file = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
                     if (file == INVALID_HANDLE_VALUE) {
                         std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
@@ -787,8 +933,8 @@ int wmain(int argc, wchar_t* argv[]) {
                     for (;;) {
                         if (!ReadFile(file, buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;read, nullptr)) {
                             std::wcout &lt;&lt; L&quot;Ошибка чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
-                            ok = false;</pre><p>Открывает или создаёт файл; результат необходимо сравнить с INVALID_HANDLE_VALUE.</p><p>Запрашивает чтение; результат и фактически переданное количество байтов проверяются вызывающим кодом.</p><p>Снимает показание высокоточного счётчика для измерения интервала.</p><p>Проверяет наличие нажатия клавиши без ожидания строки ввода.</p></details><details><summary>Строки 42–58: Продолжение программы</summary><pre>                            break;
-                        }
+                            ok = false;
+                            break;</pre><p>Читает данные; программа проверяет результат и число прочитанных байтов.</p></details><details><summary>Строки 81–96</summary><pre>                        }
                         if (!read) break;
                         total += read;
                     }
@@ -803,4 +949,4 @@ int wmain(int argc, wchar_t* argv[]) {
             Sleep(50);
         }
     }
-}</pre><p>Закрывает полученный дескриптор; после этого пользоваться им нельзя.</p><p>Снимает показание высокоточного счётчика для измерения интервала.</p></details></div></section><section class="task-card" id="theory"><div class="task-header"><h2 class="task-title">Теория</h2></div><div class="task-body"><p>Запись MFT относится к конкретному файлу. В одном запуске сравниваются две версии одного временного файла: 400 КБ строго меньше 500 КБ, 2001 КБ строго больше 2000 КБ. Это не 2000 байт. Оба размера обычно больше вместимости резидентных данных, поэтому не следует ожидать перехода из резидентного в нерезидентное хранение. Версия А показывает атрибуты базовой записи. Версия Б отдельно показывает байты базовой записи и содержимое файла, прочитанное через ReadFile. Обе версии не выводят всю MFT. Для других записей нужны дополнительные запросы. Если доступ к тому запрещён, программа печатает код ошибки и не придумывает данные.</p><p>OVERLAPPED допускает отложенное завершение, но операция может завершиться сразу или задержать вызов. Буфер и OVERLAPPED должны существовать до окончания операции. Sleep переводит поток в ожидание, а синхронный ReadFile может задерживать этот поток; реальная задержка зависит от кэша.</p></div></section><section class="task-card" id="glossary"><div class="task-header"><h2 class="task-title">Словарь терминов</h2></div><div class="task-body"><dl><dt>MFT</dt><dd>Главная таблица файлов NTFS; содержит записи с атрибутами файлов.</dd><dt>Атрибут</dt><dd>Поле NTFS-записи: например, $FILE_NAME или $DATA.</dd><dt>Резидентный</dt><dd>Значение атрибута хранится в самой записи MFT.</dd><dt>Нерезидентный</dt><dd>Данные расположены вне записи, а в атрибуте хранится описание размещения.</dd><dt>FSCTL_GET_NTFS_FILE_RECORD</dt><dd>Запрос NTFS, возвращающий запись MFT по номеру; возвращённый номер нужно сверять.</dd><dt>OVERLAPPED</dt><dd>Структура с положением и событием для ввода-вывода.</dd><dt>AllocationSize</dt><dd>Размер выделения, сообщаемый файловой системой.</dd><dt>Дескриптор</dt><dd>Значение HANDLE для работы с объектом Windows.</dd></dl></div></section><section class="task-card" id="ste"><div class="task-header"><h2 class="task-title">Краткая версия для повторения</h2></div><div class="task-body"><p>Краткое повторение: сначала прочитайте условие, затем выполните программу и объясните результат. Конкретные значения зависят от среды.</p><p><b>1. Асинхронное копирование.</b> Открываем два файла с FILE_FLAG_OVERLAPPED, создаём события и для каждого блока задаём 64-битное смещение. После ReadFile и WriteFile ждём событие и проверяем GetOverlappedResult. Операции выполняются последовательно: другой работы между запросом и ожиданием нет. При сбое возвращается ненулевой код.</p><p><b>2. Таблица записи MFT файла.</b> GetFileInformationByHandle получает идентификатор файла. Через FSCTL_GET_NTFS_VOLUME_DATA программа узнаёт размер записи; через FSCTL_GET_NTFS_FILE_RECORD получает байты базовой записи MFT. Она сверяет номер возвращённой записи, проверяет границы, читает заголовок и перечисляет атрибуты: тип, код, ID, длину, форму и размер данных. При наличии $ATTRIBUTE_LIST расширения отмечаются, но не читаются.</p><p><b>3. Логический и выделенный размер.</b> После проверки записи программа получает FILE_STANDARD_INFO.AllocationSize и сравнивает с GetCompressedFileSizeW. AllocationSize — значение, сообщённое файловой системой; результат зависит от системы и файла. Значения 0 и 4096 не гарантированы.</p><p><b>4. Синхронное чтение и тики.</b> Цикл опрашивает клавиатуру и печатает тики. При R открывается указанный файл и последовательно читается до конца. Время измеряется QueryPerformanceCounter; пауза зависит от устройства и кэша, поэтому может быть малозаметна.</p></div></section><section class="task-card" id="sources"><div class="task-header"><h2 class="task-title">Источники</h2></div><div class="task-body"><ul><li><a href="https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_get_ntfs_file_record">Запрос записи MFT — Microsoft Learn</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfile">ReadFile и overlapped — Microsoft Learn</a></li></ul></div></section></main><footer>Учебные материалы по C++ и Windows API</footer></body></html>
+}</pre><p>Закрывает дескриптор после использования.</p></details></div></section><section class="task-card" id="theory"><div class="task-header"><h2 class="task-title">Теория</h2></div><div class="task-body"><p>Запись MFT относится к конкретному файлу. В одном запуске сравниваются две версии одного временного файла: 400 КБ строго меньше 500 КБ, 2001 КБ строго больше 2000 КБ. Это не 2000 байт. Оба размера обычно больше вместимости резидентных данных, поэтому не следует ожидать перехода из резидентного в нерезидентное хранение. Версия А показывает атрибуты базовой записи. Версия Б отдельно показывает байты базовой записи и содержимое файла, прочитанное через ReadFile. Обе версии не выводят всю MFT. Для других записей нужны дополнительные запросы. Если доступ к тому запрещён, программа печатает код ошибки и не придумывает данные.</p><p>OVERLAPPED допускает отложенное завершение, но операция может завершиться сразу или задержать вызов. Буфер и OVERLAPPED должны существовать до окончания операции. Sleep переводит поток в ожидание, а синхронный ReadFile может задерживать этот поток; реальная задержка зависит от кэша.</p></div></section><section class="task-card" id="glossary"><div class="task-header"><h2 class="task-title">Словарь терминов</h2></div><div class="task-body"><dl><dt>MFT</dt><dd>Главная таблица файлов NTFS; содержит записи с атрибутами файлов.</dd><dt>Атрибут</dt><dd>Поле NTFS-записи: например, $FILE_NAME или $DATA.</dd><dt>Резидентный</dt><dd>Значение атрибута хранится в самой записи MFT.</dd><dt>Нерезидентный</dt><dd>Данные расположены вне записи, а в атрибуте хранится описание размещения.</dd><dt>FSCTL_GET_NTFS_FILE_RECORD</dt><dd>Запрос NTFS, возвращающий запись MFT по номеру; возвращённый номер нужно сверять.</dd><dt>OVERLAPPED</dt><dd>Структура с положением и событием для ввода-вывода.</dd><dt>AllocationSize</dt><dd>Размер выделения, сообщаемый файловой системой.</dd><dt>Дескриптор</dt><dd>Значение HANDLE для работы с объектом Windows.</dd></dl></div></section><section class="task-card" id="ste"><div class="task-header"><h2 class="task-title">Краткая версия для повторения</h2></div><div class="task-body"><p>Краткое повторение: сначала прочитайте условие, затем выполните программу и объясните результат. Конкретные значения зависят от среды.</p><p><b>1. Асинхронное копирование.</b> Открываем два файла с FILE_FLAG_OVERLAPPED, создаём события и для каждого блока задаём 64-битное смещение. После ReadFile и WriteFile ждём событие и проверяем GetOverlappedResult. Операции выполняются последовательно: другой работы между запросом и ожиданием нет. При сбое возвращается ненулевой код.</p><p><b>2. Таблица записи MFT файла.</b> GetFileInformationByHandle получает идентификатор файла. Через FSCTL_GET_NTFS_VOLUME_DATA программа узнаёт размер записи; через FSCTL_GET_NTFS_FILE_RECORD получает байты базовой записи MFT. Она сверяет номер возвращённой записи, проверяет границы, читает заголовок и перечисляет атрибуты: тип, код, ID, длину, форму и размер данных. При наличии $ATTRIBUTE_LIST расширения отмечаются, но не читаются.</p><p><b>3. Логический и выделенный размер.</b> После проверки записи программа получает FILE_STANDARD_INFO.AllocationSize и сравнивает с GetCompressedFileSizeW. AllocationSize — значение, сообщённое файловой системой; результат зависит от системы и файла. Значения 0 и 4096 не гарантированы.</p><p><b>4. Синхронное чтение и тики.</b> Цикл опрашивает клавиатуру и печатает тики. При R открывается автоматически созданный или указанный файл и последовательно читается до конца. Время измеряется QueryPerformanceCounter; пауза зависит от устройства и кэша, поэтому может быть малозаметна.</p></div></section><section class="task-card" id="sources"><div class="task-header"><h2 class="task-title">Источники</h2></div><div class="task-body"><ul><li><a href="https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-fsctl_get_ntfs_file_record">Запрос записи MFT — Microsoft Learn</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfile">ReadFile и overlapped — Microsoft Learn</a></li></ul></div></section></main><footer>Учебные материалы по C++ и Windows API</footer></body></html>

@@ -158,7 +158,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr << L"Открытие файла: ошибка " << GetLastError() << L"\n"; return 1;
     }

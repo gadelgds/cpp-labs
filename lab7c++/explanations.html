@@ -59,7 +59,83 @@
     .ste-badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-green); background: var(--accent-green-bg); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; }
     footer { text-align: center; font-size: 12px; color: var(--text-subtle); margin-top: 30px; }
 
-[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Разбор, теория и словарь</h1><nav class="nav-scroll"><a class="nav-chip" href="#razbor">Разбор</a><a class="nav-chip" href="#teoriya">Теория</a><a class="nav-chip" href="#slovar">Словарь</a><a class="nav-chip" href="#ste">Краткая версия</a><a class="nav-chip" href="programs.html">Программы →</a></nav></div></header><main><section class="task-card" id="razbor"><div class="task-header"><h2 class="task-title">Разбор программ по строкам</h2></div><div class="task-body"><h3>Задание 1: task1_privilege.cpp</h3><p>Функция SetPrivilege управляет одной привилегией; FindPrivilege запоминает исходное состояние; TryOpen проверяет доступ к созданному процессу. В main создаётся опыт, выполняются две проверки и освобождаются ресурсы.</p><details class="step"><summary>Строки 1–10: Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.</summary><pre>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
+[hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0} </style></head><body><header><div class="header-content"><span class="badge-sub">Лабораторная работа №7</span><h1>Разбор, теория и словарь</h1><nav class="nav-scroll"><a class="nav-chip" href="#razbor">Разбор</a><a class="nav-chip" href="#teoriya">Теория</a><a class="nav-chip" href="#slovar">Словарь</a><a class="nav-chip" href="#ste">Краткая версия</a><a class="nav-chip" href="programs.html">Программы →</a><a href="#detailed-theory" class="nav-chip">Подробная теория</a></nav></div></header><main><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="detailed-theory"><div class="task-header"><h2 class="task-title">Подробная теория по каждой программе</h2></div><div class="task-body"><p>Этот раздел можно читать прямо здесь; отдельная текстовая копия находится в <a href="theory.md">theory.md</a>. Ниже по странице сохранены прежний разбор кода, краткая версия и словарь.</p><h2>Подробная теория и разбор лабораторной работы №7</h2>
+<p>Работа посвящена двум разным частям безопасности Windows: привилегиям в токене процесса и списку доступа к файлу. Это не одна и та же вещь. В первом задании используется разрешённая условием безопасная замена перезагрузки опытом с <code>SeDebugPrivilege</code>.</p>
+<h3>Задание 1 Привилегия токена SeDebugPrivilege</h3>
+<h4>Что такое токен и привилегия</h4>
+<p>Токен доступа содержит сведения безопасности, связанные с процессом или потоком: в частности, идентификатор пользователя, группы и набор привилегий. Привилегия может присутствовать в токене во включённом или выключенном состоянии. Её включение в одном процессе не является добавлением привилегии всем программам системы.</p>
+<p><code>SeDebugPrivilege</code> влияет на проверки при открытии процессов с некоторыми правами. Этот опыт использует <strong>собственный тестовый процесс</strong> с пустым DACL, а не чужую программу и не реальную перезагрузку. Пример заменяет предусмотренный заданием опыт с <code>SeShutdownPrivilege</code>; он не демонстрирует ошибку 1314 именно для системного выключения.</p>
+<h4>Почему запуск от администратора может понадобиться</h4>
+<p><code>AdjustTokenPrivileges</code> умеет включать и отключать существующую привилегию, но не добавляет её в токен. Даже если функция вернула ненулевое значение, <code>GetLastError()</code> может сообщить <code>ERROR_NOT_ALL_ASSIGNED</code> — код 1300. Значит, в токене отсутствует хотя бы одна запрошенная привилегия. Для опыта с <code>SeDebugPrivilege</code> обычно нужен повышенный процесс администратора, однако фактический набор зависит от токена и политики Windows.</p>
+<p>Поэтому возможны разные результаты: обычный запуск может получить отказ и до, и после попытки включения; при наличии привилегии может появиться доступ после её включения. Вывод программы следует читать как результат конкретного запуска, а не как заранее гарантированную картину.</p>
+<h4>Разбор функции SetPrivilege</h4>
+<ol>
+<li><code>TOKEN_PRIVILEGES requested = {}</code> создаёт обнулённую структуру, описывающую изменение привилегий.</li>
+<li><code>PrivilegeCount = 1</code> указывает, что изменяется одна привилегия; <code>Luid</code> определяет её, а <code>Attributes</code> задаёт состояние.</li>
+<li><code>AdjustTokenPrivileges</code> применяет запрос к открытому токену. Код ошибки считывается сразу после вызова: нужно различать обычную ошибку API, <code>ERROR_SUCCESS</code> и <code>ERROR_NOT_ALL_ASSIGNED</code>.</li>
+<li>Значение <code>SE_PRIVILEGE_ENABLED</code> запрашивает включение; ноль в этом опыте — отключение. Удаление привилегии и временное отключение — разные операции.</li>
+</ol>
+<h4>Разбор FindPrivilege и TryOpen</h4>
+<p><code>FindPrivilege</code> дважды вызывает <code>GetTokenInformation</code>: первый вызов выясняет необходимый объём буфера, второй заполняет массив сведений о привилегиях. Цикл ищет заданный LUID и запоминает исходные атрибуты. Это нужно, чтобы в конце вернуть первоначальное состояние, если привилегия присутствовала.</p>
+<p><code>TryOpen</code> вызывает <code>OpenProcess(PROCESS_QUERY_INFORMATION, ...)</code> для указанного PID и печатает результат. Если доступ получен, дескриптор закрывается. Код 5 — <code>ERROR_ACCESS_DENIED</code>; сам по себе этот код не сообщает, какое именно правило стало причиной отказа.</p>
+<h4>Разбор main по шагам</h4>
+<ol>
+<li>Если запущен дочерний экземпляр с <code>--child</code>, он сразу завершается; основная часть программы выполняется в родителе.</li>
+<li><code>OpenProcessToken</code> открывает токен текущего процесса с правами чтения и изменения привилегий. <code>LookupPrivilegeValueW</code> находит LUID для имени <code>SeDebugPrivilege</code>.</li>
+<li><code>FindPrivilege</code> проверяет наличие привилегии и запоминает исходное состояние. Отсутствие привилегии честно выводится в консоль.</li>
+<li><code>InitializeAcl</code> создаёт пустой DACL, а <code>InitializeSecurityDescriptor</code> и <code>SetSecurityDescriptorDacl</code> связывают его с дескриптором безопасности. Пустой DACL не содержит разрешающих записей.</li>
+<li><code>GetModuleFileNameW</code> получает путь к той же программе. <code>CreateProcessW</code> запускает её копию с <code>CREATE_SUSPENDED</code>; процесс служит объектом опыта и не начинает выполнение до возобновления.</li>
+<li>Родитель пытается отключить привилегию и вызывает <code>TryOpen</code>, затем пытается включить её и повторяет вызов. Текст о появившемся доступе печатается только при соответствующих наблюдаемых результатах и успешных изменениях токена.</li>
+<li>Если привилегия была в токене, её прежнее состояние восстанавливается. Тестовый поток возобновляется, родитель ждёт завершения дочернего процесса и закрывает дескрипторы.</li>
+</ol>
+<h4>Как читать результат и что сказать на защите</h4>
+<p>В ограниченном запуске возможен такой порядок: привилегии нет, до включения ошибка 5, при включении ошибка 1300, после включения снова ошибка 5. Это подтверждает отсутствие нужной привилегии в <strong>этом</strong> токене; оно не доказывает, что код демонстрации вообще не работает в повышенном токене.</p>
+<p><strong>Почему нужен `GetLastError` после успешного `AdjustTokenPrivileges`?</strong> Чтобы обнаружить <code>ERROR_NOT_ALL_ASSIGNED</code>. <strong>Создаёт ли функция новую привилегию?</strong> Нет. <strong>Почему потомок запускается приостановленным?</strong> Чтобы объект существовал в момент обоих сравнений. <strong>Зачем восстанавливать состояние?</strong> Чтобы завершить опыт с тем же состоянием привилегии, которое было до него. <a href="https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-adjusttokenprivileges">AdjustTokenPrivileges — Microsoft</a>.</p>
+<h3>Задание 2 Чтение DACL файла</h3>
+<h4>Дескриптор безопасности, DACL, ACE и SID</h4>
+<p>Дескриптор безопасности содержит данные безопасности объекта. DACL — список записей контроля доступа к объекту. Отдельная запись называется ACE и, в частности, может разрешать или запрещать определённые права субъекту. SID — идентификатор пользователя, группы либо другого субъекта безопасности. Например, <code>S-1-5-18</code> обозначает системную учётную запись LocalSystem.</p>
+<p>Строка ACE — не полный ответ на вопрос «может ли конкретный пользователь открыть файл?». Для эффективного доступа учитываются запрашиваемая маска прав, токен пользователя и групп, порядок и типы записей и другие правила проверки. Эта лабораторная читает список, но не вычисляет полный эффективный доступ и не редактирует разрешения.</p>
+<h4>NULL DACL и пустой DACL</h4>
+<p><code>NULL</code> DACL и DACL без записей нельзя смешивать. Если DACL отсутствует или равен <code>NULL</code>, проверка DACL не ограничивает доступ к объекту. Пустой DACL существует, но не содержит разрешающих ACE, поэтому сам по себе он не предоставляет доступ. Другие механизмы безопасности и специальные права могут влиять на итоговую проверку. <a href="https://learn.microsoft.com/en-us/windows/win32/secauthz/null-dacls-and-empty-dacls">Различие NULL и пустого DACL — Microsoft</a>.</p>
+<h4>Как функция GetAceSid находит SID</h4>
+<p>У обычных разрешающих и запрещающих ACE SID начинается после заголовка и маски. Для callback-форм код использует соответствующий начальный формат. У object ACE перед SID могут находиться GUID; флаги <code>ACE_OBJECT_TYPE_PRESENT</code> и <code>ACE_INHERITED_OBJECT_TYPE_PRESENT</code> показывают, какие поля присутствуют. Программа учитывает эти поля, прежде чем вернуть указатель на SID.</p>
+<p>Если тип ACE не входит в поддерживаемые случаи, функция возвращает <code>nullptr</code>: программа печатает «другой тип» и не выдаёт неподтверждённый SID. Наличие неизвестного типа не означает автоматически повреждение DACL.</p>
+<h4>Разбор main по шагам</h4>
+<ol>
+<li>Если путь не передан, программа сама создаёт уникальный временный файл с <code>CREATE_ALWAYS</code> и удаляет его при выходе. Для исследования своего файла путь можно передать аргументом командной строки. Пустой явно переданный путь приводит к сообщению об ошибке.</li>
+<li><code>GetNamedSecurityInfoW</code> запрашивает <code>DACL_SECURITY_INFORMATION</code> для файлового объекта. Функция возвращает код ошибки непосредственно; при успехе <code>descriptor</code> владеет полученным блоком, а <code>dacl</code> указывает внутрь него.</li>
+<li>Если <code>dacl == nullptr</code>, программа отдельно объясняет случай NULL DACL и освобождает дескриптор безопасности.</li>
+<li><code>GetAclInformation</code> возвращает число записей. Если оно равно нулю, выводится пояснение о пустом DACL.</li>
+<li>Цикл вызывает <code>GetAce</code> для каждого номера. Затем <code>GetAceSid</code> определяет поддерживаемый тип и получает указатель на SID.</li>
+<li><code>ConvertSidToStringSidW</code> превращает SID в строку вида <code>S-...</code>. Выделенная строка освобождается через <code>LocalFree</code>; после цикла так же освобождается дескриптор безопасности.</li>
+<li>При ошибке отдельных операций программа сообщает об этом и возвращает код ошибки. Порядок строк соответствует порядку ACE, который вернула система.</li>
+</ol>
+<h4>Пример и вопросы для защиты</h4>
+<p>Вывод может содержать строки <code>Разрешающий; SID=S-1-5-18</code> и <code>Запрещающий; SID=S-1-1-0</code>. Это примеры идентификаторов; реальный список зависит от выбранного файла. Для чтения дескриптора необходимо соответствующее право, поэтому на отдельных системных файлах возможен отказ доступа.</p>
+<p><strong>Чем DACL отличается от токена?</strong> DACL относится к защищаемому объекту, а токен описывает контекст безопасности субъекта. <strong>Что такое ACE?</strong> Одна запись DACL. <strong>Зачем `LocalFree`?</strong> Некоторые буферы выделяет Windows API, и их нужно освободить указанным для них способом.</p>
+<h3>Словарь к лабораторной №7</h3>
+<ul>
+<li><strong>Токен доступа</strong> — сведения безопасности процесса или потока, включая пользователя, группы и привилегии.</li>
+<li><strong>Привилегия</strong> — право на определённую системную операцию, учитываемое механизмами безопасности Windows.</li>
+<li><strong>SeDebugPrivilege</strong> — привилегия, которая может влиять на проверку прав при открытии процессов.</li>
+<li><strong>LUID</strong> — локальный идентификатор, которым система обозначает, в частности, привилегию.</li>
+<li><strong>OpenProcessToken</strong> — открытие токена заданного процесса с запрошенными правами.</li>
+<li><strong>LookupPrivilegeValueW</strong> — получение LUID привилегии по её имени.</li>
+<li><strong>AdjustTokenPrivileges</strong> — изменение состояния привилегий, уже имеющихся в токене.</li>
+<li><strong>ERROR_NOT_ALL_ASSIGNED</strong> — код 1300: в токене нет как минимум одной запрошенной привилегии.</li>
+<li><strong>ERROR_ACCESS_DENIED</strong> — код 5: запрошенный доступ не предоставлен.</li>
+<li><strong>Дескриптор безопасности</strong> — структура с данными безопасности объекта.</li>
+<li><strong>DACL</strong> — список записей, участвующих в проверке доступа к объекту.</li>
+<li><strong>ACE</strong> — одна запись списка контроля доступа.</li>
+<li><strong>SID</strong> — идентификатор пользователя, группы или другого субъекта безопасности.</li>
+<li><strong>Маска доступа</strong> — биты, описывающие запрашиваемые либо предоставляемые права.</li>
+<li><strong>NULL DACL</strong> — отсутствие ограничений именно проверкой DACL.</li>
+<li><strong>Пустой DACL</strong> — существующий список без разрешающих и запрещающих записей.</li>
+<li><strong>GetNamedSecurityInfoW</strong> — получение дескриптора безопасности объекта по имени.</li>
+<li><strong>GetAce</strong> — получение записи ACE по её номеру в ACL.</li>
+<li><strong>ConvertSidToStringSidW</strong> — преобразование SID в текстовое представление.</li>
+<li><strong>LocalFree</strong> — освобождение памяти для определённых буферов, выделенных Windows API.</li>
+</ul></div></section><section class="task-card" id="razbor"><div class="task-header"><h2 class="task-title">Разбор программ по строкам</h2></div><div class="task-body"><h3>Задание 1: task1_privilege.cpp</h3><p>Функция SetPrivilege управляет одной привилегией; FindPrivilege запоминает исходное состояние; TryOpen проверяет доступ к созданному процессу. В main создаётся опыт, выполняются две проверки и освобождаются ресурсы.</p><details class="step"><summary>Строки 1–10: Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.</summary><pre>// Лабораторная работа №7, задание 1: безопасный опыт с SeDebugPrivilege.
 // MSVC: cl /EHsc /utf-8 task1_privilege.cpp advapi32.lib
 // MinGW-w64: g++ -std=c++17 -municode task1_privilege.cpp -o task1.exe -ladvapi32
 #include &lt;windows.h&gt;
@@ -195,7 +271,7 @@ int wmain(int argc, wchar_t* argv[]) {
     CloseHandle(pi.hProcess);
     CloseHandle(token);
     return 0;
-}</pre></details><h3>Задание 2: task2_dacl_audit.cpp</h3><p>Функция GetAceSid распознаёт распространённые разрешающие и запрещающие форматы. В main путь передаётся системе, записи обходятся по порядку и SID преобразуется в строку.</p><details class="step"><summary>Строки 1–11: Лабораторная работа №7, задание 2: чтение DACL файла.</summary><pre>// Лабораторная работа №7, задание 2: чтение DACL файла.
+}</pre></details><h3>Задание 2: task2_dacl_audit.cpp</h3><p>При запуске без аргумента программа создаёт временный файл; собственный путь можно передать аргументом.</p><details><summary>Строки 1–20</summary><pre>// Лабораторная работа №7, задание 2: чтение DACL файла.
 // MSVC: cl /EHsc /utf-8 task2_dacl_audit.cpp advapi32.lib
 // MinGW-w64: g++ -std=c++17 -municode task2_dacl_audit.cpp -o task2.exe -ladvapi32
 #include &lt;windows.h&gt;
@@ -204,7 +280,28 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
-#include &lt;string&gt;</pre></details><details class="step"><summary>Строки 12–112: Для обычных и callback ACE SID расположен после заголовка и маски.</summary><pre>// Для обычных и callback ACE SID расположен после заголовка и маски.
+#include &lt;string&gt;
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+// Без аргумента создаём временный файл сами; его имя уникально для запуска.
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);</pre><p>Создаёт уникальный временный файл; CREATE_ALWAYS готовит его заново.</p></details><details><summary>Строки 21–40</summary><pre>    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;acl&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    const char content[] = &quot;DACL audit test file\r\n&quot;;
+    DWORD written = 0;
+    BOOL ok = WriteFile(file, content, sizeof(content) - 1, &amp;written, nullptr);
+    CloseHandle(file);
+    return ok &amp;&amp; written == sizeof(content) - 1;
+}
+
+// Для обычных и callback ACE SID расположен после заголовка и маски.
 // Для object ACE перед SID могут находиться один или два GUID.
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
     switch (header-&gt;AceType) {
@@ -212,8 +309,7 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
     case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
         kind = L&quot;Разрешающий&quot;;
         return &amp;reinterpret_cast&lt;ACCESS_ALLOWED_ACE*&gt;(header)-&gt;SidStart;
-    case ACCESS_DENIED_ACE_TYPE:
-    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
+    case ACCESS_DENIED_ACE_TYPE:</pre><p>Открывает созданный тестовый файл для записи, перезаписывая его содержимое.</p><p>Записывает данные; ошибка и неполная запись проверяются.</p><p>Получает запись ACL для анализа.</p><p>Закрывает дескриптор после использования.</p><p>Выбирает и создаёт уникальное имя временного файла.</p></details><details><summary>Строки 41–60</summary><pre>    case ACCESS_DENIED_CALLBACK_ACE_TYPE:
         kind = L&quot;Запрещающий&quot;;
         return &amp;reinterpret_cast&lt;ACCESS_DENIED_ACE*&gt;(header)-&gt;SidStart;
     case ACCESS_ALLOWED_OBJECT_ACE_TYPE:
@@ -232,21 +328,26 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
     default:
         kind = L&quot;Другой тип ACE&quot;;
         return nullptr;
-    }
-}
+    }</pre></details><details><summary>Строки 61–80</summary><pre>}
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
-        _setmode(_fileno(stdin), _O_U16TEXT);
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task2.exe [путь к файлу]\n&quot;;
+        return 1;
+    }
+    TemporaryFile temp;
     std::wstring path;
     if (argc &gt; 1) path = argv[1];
     else {
-        std::wcout &lt;&lt; L&quot;Введите полный путь к файлу: &quot;;
-        std::getline(std::wcin, path);
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать временный тестовый файл.\n&quot;;
+            return 1;
+        }
+        path = temp.path;
+        std::wcout &lt;&lt; L&quot;Создан временный файл для проверки DACL.\n&quot;;
     }
-    if (path.empty()) {
-        std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
+    if (path.empty()) {</pre><p>Создаёт уникальный временный файл; CREATE_ALWAYS готовит его заново.</p></details><details><summary>Строки 81–100</summary><pre>        std::wcout &lt;&lt; L&quot;Путь не указан.\n&quot;;
         return 1;
     }
 
@@ -265,8 +366,7 @@ int wmain(int argc, wchar_t* argv[]) {
         LocalFree(descriptor);
         return 0;
     }
-
-    ACL_SIZE_INFORMATION info = {};
+</pre><p>Запрашивает DACL файла и выделяет буфер дескриптора безопасности.</p><p>Освобождает выделенный Windows буфер.</p></details><details><summary>Строки 101–120</summary><pre>    ACL_SIZE_INFORMATION info = {};
     if (!GetAclInformation(dacl, &amp;info, sizeof(info), AclSizeInformation)) {
         std::wcout &lt;&lt; L&quot;GetAclInformation: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
         LocalFree(descriptor);
@@ -285,8 +385,7 @@ int wmain(int argc, wchar_t* argv[]) {
             continue;
         }
         auto* header = static_cast&lt;ACE_HEADER*&gt;(raw);
-        const wchar_t* kind = nullptr;
-        PSID sid = GetAceSid(header, kind);
+        const wchar_t* kind = nullptr;</pre><p>Получает запись ACL для анализа.</p><p>Освобождает выделенный Windows буфер.</p></details><details><summary>Строки 121–139</summary><pre>        PSID sid = GetAceSid(header, kind);
         std::wcout &lt;&lt; L&quot;[&quot; &lt;&lt; i &lt;&lt; L&quot;] &quot; &lt;&lt; kind &lt;&lt; L&quot;; тип=&quot;
                    &lt;&lt; static_cast&lt;unsigned&gt;(header-&gt;AceType) &lt;&lt; L&quot;; SID=&quot;;
         if (!sid) {
@@ -304,4 +403,4 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     LocalFree(descriptor);
     return failed ? 1 : 0;
-}</pre></details></div></section><section class="task-card" id="teoriya"><div class="task-header"><h2 class="task-title">Теория</h2></div><div class="task-body"><h3>1. Токен и привилегия</h3><p>Токен доступа описывает пользователя, группы и привилегии процесса. Привилегия может присутствовать в токене и быть отключённой. <code>OpenProcessToken</code> открывает токен с правами чтения и изменения привилегий. <code>LookupPrivilegeValueW</code> получает LUID по имени. <code>AdjustTokenPrivileges</code> меняет состояние существующей привилегии, но не добавляет отсутствующую.</p><p>Даже при ненулевом возврате <code>AdjustTokenPrivileges</code> необходимо сразу проверить <code>GetLastError()</code>: <code>ERROR_NOT_ALL_ASSIGNED</code> означает, что привилегии в токене нет. Исходное состояние запоминается до опыта и восстанавливается после него.</p><h3>2. Зачем нужен тестовый процесс</h3><p>Программа создаёт собственный процесс с пустым DACL и пробует открыть его с правом <code>PROCESS_QUERY_INFORMATION</code>. Без активной привилегии ожидается отказ; с <code>SeDebugPrivilege</code> доступ может появиться. Результат зависит от токена, политики и ограничений Windows. Код 5 здесь — отказ доступа к процессу; это не доказательство ошибки 1314 при выключении. Реальной перезагрузки нет.</p><h3>3. Дескриптор безопасности, DACL, ACE и SID</h3><p>Дескриптор безопасности содержит, среди прочего, DACL — список записей доступа ACE. Запись может разрешать или запрещать указанные права субъекту, который идентифицируется SID. <code>GetNamedSecurityInfoW</code> получает копию дескриптора, <code>GetAce</code> возвращает запись, <code>ConvertSidToStringSidW</code> создаёт текст SID. Оба выделенных системой блока освобождаются через <code>LocalFree</code>.</p><p><b>NULL DACL</b> не ограничивает доступ через DACL. <b>Пустой DACL</b> не содержит разрешающих ACE. Набор записей не показывает автоматически эффективные права: учитываются маски, порядок ACE, группы, токен и другие правила.</p><h3>4. Разные типы ACE</h3><p>У обычных и callback ACE SID следует за маской. В object ACE перед SID могут присутствовать GUID, поэтому указатель вычисляется с учётом флагов. Неизвестные типы явно отмечаются. Программа не вычисляет итоговые права и не редактирует DACL.</p></div></section><section class="task-card" id="slovar"><div class="task-header"><h2 class="task-title">Словарь терминов</h2></div><div class="task-body"><dl class="glossary"><dt>Токен доступа</dt><dd>Данные безопасности процесса или потока: пользователь, группы и привилегии.</dd><dt>Привилегия</dt><dd>Право на системную операцию, учитываемое при проверке безопасности.</dd><dt>SeDebugPrivilege</dt><dd>Привилегия отладки, влияющая на доступ к процессам при соответствующих условиях.</dd><dt>LUID</dt><dd>Локально уникальный идентификатор привилегии.</dd><dt>Дескриптор безопасности</dt><dd>Структура с данными безопасности объекта, в том числе DACL.</dd><dt>DACL</dt><dd>Список записей, ограничивающих доступ к объекту.</dd><dt>ACE</dt><dd>Одна запись списка доступа с типом, SID и маской прав.</dd><dt>SID</dt><dd>Строковый или двоичный идентификатор пользователя, группы или другого субъекта.</dd><dt>Маска доступа</dt><dd>Набор битов, обозначающих запрошенные или назначенные права.</dd><dt>NULL DACL</dt><dd>Отсутствующий список: проверка доступа через DACL ограничений не накладывает.</dd><dt>Пустой DACL</dt><dd>Существующий список без ACE; в нём нет разрешающих записей.</dd><dt>Дескриптор HANDLE</dt><dd>Значение, через которое процесс обращается к открытому объекту Windows.</dd><dt>ERROR_NOT_ALL_ASSIGNED</dt><dd>Код 1300: не все запрошенные привилегии присутствуют в токене.</dd><dt>ERROR_ACCESS_DENIED</dt><dd>Код 5: запрошенный доступ не предоставлен.</dd><dt>LocalFree</dt><dd>Функция освобождения некоторых буферов, выделенных Windows API.</dd></dl></div></section><section class="task-card" id="ste"><div class="task-header"><h2 class="task-title">Краткая версия для повторения</h2></div><div class="task-body"><p>Это краткая версия для повторения. Она не претендует на сертифицированное соответствие стандарту ASD-STE100.</p><h3>Задание 1</h3><ol><li>Открой токен процесса.</li><li>Найди привилегию по имени.</li><li>Запомни её состояние.</li><li>Создай тестовый процесс с пустым DACL.</li><li>Отключи привилегию и проверь доступ.</li><li>Попытайся включить привилегию и снова проверь доступ.</li><li>Восстанови состояние и закрой дескрипторы.</li></ol><p>Код 1300 означает, что привилегии нет в токене. Программа не перезагружает компьютер.</p><h3>Задание 2</h3><ol><li>Получи путь к файлу.</li><li>Запроси его DACL.</li><li>Перебери записи ACE.</li><li>Выведи тип и SID поддерживаемых записей.</li><li>Освободи выделенную память.</li></ol><p>NULL DACL и пустой DACL имеют разный смысл. Список ACE не равен эффективным правам пользователя.</p></div></section></main><footer>Лабораторная работа №7 · Windows API</footer></body></html>
+}</pre><p>Получает запись ACL для анализа.</p><p>Освобождает выделенный Windows буфер.</p></details></div></section><section class="task-card" id="teoriya"><div class="task-header"><h2 class="task-title">Теория</h2></div><div class="task-body"><h3>1. Токен и привилегия</h3><p>Токен доступа описывает пользователя, группы и привилегии процесса. Привилегия может присутствовать в токене и быть отключённой. <code>OpenProcessToken</code> открывает токен с правами чтения и изменения привилегий. <code>LookupPrivilegeValueW</code> получает LUID по имени. <code>AdjustTokenPrivileges</code> меняет состояние существующей привилегии, но не добавляет отсутствующую.</p><p>Даже при ненулевом возврате <code>AdjustTokenPrivileges</code> необходимо сразу проверить <code>GetLastError()</code>: <code>ERROR_NOT_ALL_ASSIGNED</code> означает, что привилегии в токене нет. Исходное состояние запоминается до опыта и восстанавливается после него.</p><h3>2. Зачем нужен тестовый процесс</h3><p>Программа создаёт собственный процесс с пустым DACL и пробует открыть его с правом <code>PROCESS_QUERY_INFORMATION</code>. Без активной привилегии ожидается отказ; с <code>SeDebugPrivilege</code> доступ может появиться. Результат зависит от токена, политики и ограничений Windows. Код 5 здесь — отказ доступа к процессу; это не доказательство ошибки 1314 при выключении. Реальной перезагрузки нет.</p><h3>3. Дескриптор безопасности, DACL, ACE и SID</h3><p>Дескриптор безопасности содержит, среди прочего, DACL — список записей доступа ACE. Запись может разрешать или запрещать указанные права субъекту, который идентифицируется SID. <code>GetNamedSecurityInfoW</code> получает копию дескриптора, <code>GetAce</code> возвращает запись, <code>ConvertSidToStringSidW</code> создаёт текст SID. Оба выделенных системой блока освобождаются через <code>LocalFree</code>.</p><p><b>NULL DACL</b> не ограничивает доступ через DACL. <b>Пустой DACL</b> не содержит разрешающих ACE. Набор записей не показывает автоматически эффективные права: учитываются маски, порядок ACE, группы, токен и другие правила.</p><h3>4. Разные типы ACE</h3><p>У обычных и callback ACE SID следует за маской. В object ACE перед SID могут присутствовать GUID, поэтому указатель вычисляется с учётом флагов. Неизвестные типы явно отмечаются. Программа не вычисляет итоговые права и не редактирует DACL.</p></div></section><section class="task-card" id="slovar"><div class="task-header"><h2 class="task-title">Словарь терминов</h2></div><div class="task-body"><dl class="glossary"><dt>Токен доступа</dt><dd>Данные безопасности процесса или потока: пользователь, группы и привилегии.</dd><dt>Привилегия</dt><dd>Право на системную операцию, учитываемое при проверке безопасности.</dd><dt>SeDebugPrivilege</dt><dd>Привилегия отладки, влияющая на доступ к процессам при соответствующих условиях.</dd><dt>LUID</dt><dd>Локально уникальный идентификатор привилегии.</dd><dt>Дескриптор безопасности</dt><dd>Структура с данными безопасности объекта, в том числе DACL.</dd><dt>DACL</dt><dd>Список записей, ограничивающих доступ к объекту.</dd><dt>ACE</dt><dd>Одна запись списка доступа с типом, SID и маской прав.</dd><dt>SID</dt><dd>Строковый или двоичный идентификатор пользователя, группы или другого субъекта.</dd><dt>Маска доступа</dt><dd>Набор битов, обозначающих запрошенные или назначенные права.</dd><dt>NULL DACL</dt><dd>Отсутствующий список: проверка доступа через DACL ограничений не накладывает.</dd><dt>Пустой DACL</dt><dd>Существующий список без ACE; в нём нет разрешающих записей.</dd><dt>Дескриптор HANDLE</dt><dd>Значение, через которое процесс обращается к открытому объекту Windows.</dd><dt>ERROR_NOT_ALL_ASSIGNED</dt><dd>Код 1300: не все запрошенные привилегии присутствуют в токене.</dd><dt>ERROR_ACCESS_DENIED</dt><dd>Код 5: запрошенный доступ не предоставлен.</dd><dt>LocalFree</dt><dd>Функция освобождения некоторых буферов, выделенных Windows API.</dd></dl></div></section><section class="task-card" id="ste"><div class="task-header"><h2 class="task-title">Краткая версия для повторения</h2></div><div class="task-body"><p>Это краткая версия для повторения. Она не претендует на сертифицированное соответствие стандарту ASD-STE100.</p><h3>Задание 1</h3><ol><li>Открой токен процесса.</li><li>Найди привилегию по имени.</li><li>Запомни её состояние.</li><li>Создай тестовый процесс с пустым DACL.</li><li>Отключи привилегию и проверь доступ.</li><li>Попытайся включить привилегию и снова проверь доступ.</li><li>Восстанови состояние и закрой дескрипторы.</li></ol><p>Код 1300 означает, что привилегии нет в токене. Программа не перезагружает компьютер.</p><h3>Задание 2</h3><ol><li>Создай временный файл или используй путь из аргумента.</li><li>Запроси его DACL.</li><li>Перебери записи ACE.</li><li>Выведи тип и SID поддерживаемых записей.</li><li>Освободи выделенную память.</li></ol><p>NULL DACL и пустой DACL имеют разный смысл. Список ACE не равен эффективным правам пользователя.</p></div></section></main><footer>Лабораторная работа №7 · Windows API</footer></body></html>

@@ -57,7 +57,7 @@
 
 [hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
 [hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
-<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">2 — версия А</a><a class="nav-chip" href="#task2b">2 — версия Б</a><a class="nav-chip" href="#task3">Задание 3</a><a class="nav-chip" href="#task4">Задание 4</a></nav></div></header><main><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Асинхронное копирование</h2><span class="task-path">task1_async_copy_overlapped.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">2 — версия А</a><a class="nav-chip" href="#task2b">2 — версия Б</a><a class="nav-chip" href="#task3">Задание 3</a><a class="nav-chip" href="#task4">Задание 4</a></nav></div></header><main><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Асинхронное копирование</h2><span class="task-path">task1_async_copy_overlapped.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
@@ -657,7 +657,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -894,7 +894,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -1103,7 +1103,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -1312,7 +1312,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+                             nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file.value == INVALID_HANDLE_VALUE) {
         std::wcerr &lt;&lt; L&quot;Открытие файла: ошибка &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;; return 1;
     }
@@ -1530,13 +1530,51 @@ int main() {
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;vector&gt;
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+// Тестовый файл создаётся в уникальном временном имени и очищается при выходе.
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;io3&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_TEMPORARY, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    std::vector&lt;char&gt; block(1024 * 1024, &#x27;A&#x27;);
+    bool ok = true;
+    for (int i = 0; i &lt; 256; ++i) {
+        DWORD written = 0;
+        if (!WriteFile(file, block.data(), static_cast&lt;DWORD&gt;(block.size()), &amp;written, nullptr) ||
+            written != block.size()) { ok = false; break; }
+    }
+    if (ok &amp;&amp; !FlushFileBuffers(file)) ok = false;
+    CloseHandle(file);
+    return ok;
+}
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (argc != 2) {
-        std::wcout &lt;&lt; L&quot;Использование: task4.exe \&quot;путь к большому файлу\&quot;\n&quot;;
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task4.exe [путь к файлу]\n&quot;;
         return 1;
+    }
+    TemporaryFile temp;
+    std::wstring filePath;
+    if (argc == 2) filePath = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Создаём временный тестовый файл 256 МБ, подождите...\n&quot; &lt;&lt; std::flush;
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать тестовый файл; проверьте свободное место и права.\n&quot;;
+            return 1;
+        }
+        filePath = temp.path;
+        std::wcout &lt;&lt; L&quot;Тестовый файл: &quot; &lt;&lt; filePath &lt;&lt; L&quot;\n&quot;;
     }
     std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
     int tick = 0;
@@ -1548,7 +1586,7 @@ int wmain(int argc, wchar_t* argv[]) {
                 int key = _getch();
                 if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
                 if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
-                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                    HANDLE file = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
                     if (file == INVALID_HANDLE_VALUE) {
                         std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
@@ -1588,13 +1626,51 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;vector&gt;
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+
+bool CreateTestFile(TemporaryFile&amp; temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;io3&quot;, 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_TEMPORARY, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    std::vector&lt;char&gt; block(1024 * 1024, &#x27;A&#x27;);
+    bool ok = true;
+    for (int i = 0; i &lt; 256; ++i) {
+        DWORD written = 0;
+        if (!WriteFile(file, block.data(), static_cast&lt;DWORD&gt;(block.size()), &amp;written, nullptr) ||
+            written != block.size()) { ok = false; break; }
+    }
+    if (ok &amp;&amp; !FlushFileBuffers(file)) ok = false;
+    CloseHandle(file);
+    return ok;
+}
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (argc != 2) {
-        std::wcout &lt;&lt; L&quot;Использование: task4.exe \&quot;путь к большому файлу\&quot;\n&quot;;
+    if (argc &gt; 2) {
+        std::wcout &lt;&lt; L&quot;Использование: task4.exe [путь к файлу]\n&quot;;
         return 1;
+    }
+    TemporaryFile temp;
+    std::wstring filePath;
+    if (argc == 2) filePath = argv[1];
+    else {
+        std::wcout &lt;&lt; L&quot;Создаём временный тестовый файл 256 МБ, подождите...\n&quot; &lt;&lt; std::flush;
+        if (!CreateTestFile(temp)) {
+            std::wcout &lt;&lt; L&quot;Не удалось создать тестовый файл; проверьте свободное место и права.\n&quot;;
+            return 1;
+        }
+        filePath = temp.path;
+        std::wcout &lt;&lt; L&quot;Тестовый файл: &quot; &lt;&lt; filePath &lt;&lt; L&quot;\n&quot;;
     }
     std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
     int tick = 0;
@@ -1606,7 +1682,7 @@ int wmain(int argc, wchar_t* argv[]) {
                 int key = _getch();
                 if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
                 if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
-                    HANDLE file = CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ,
+                    HANDLE file = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
                     if (file == INVALID_HANDLE_VALUE) {
                         std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
@@ -1641,6 +1717,6 @@ int wmain(int argc, wchar_t* argv[]) {
         }
     }
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task4_sync_blocking_demo.cpp /Fe:task4.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task4_sync_blocking_demo.cpp -o task4.exe</code></p><p>Запуск: task4.exe &quot;C:\путь к большому файлу&quot;. Нажмите R, чтобы прочитать существующий файл, и Q, чтобы завершить работу. Тики идут в том же потоке и прекращаются на время чтения.</p></div></div></section></main><footer>Учебные материалы по C++ и Windows API</footer><script>
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task4_sync_blocking_demo.cpp /Fe:task4.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task4_sync_blocking_demo.cpp -o task4.exe</code></p><p>Без параметров программа сама создаёт временный файл 256 МБ; нажмите R для чтения и Q для выхода. При выходе временный файл удаляется. Можно передать путь к своему файлу.</p></div></div></section></main><footer>Учебные материалы по C++ и Windows API</footer><script>
 document.querySelectorAll('.task-card').forEach(card=>{const a=card.querySelector('.code-with'),b=card.querySelector('.code-clean');if(!a)return;card.querySelectorAll('[data-show]').forEach(x=>x.addEventListener('click',()=>{a.hidden=x.dataset.show!=='with';b.hidden=!a.hidden;card.querySelectorAll('[data-show]').forEach(y=>{y.classList.toggle('active',y===x);y.setAttribute('aria-pressed',String(y===x));});}));card.querySelector('.copy-btn').addEventListener('click',async ev=>{const t=(a.hidden?b:a).querySelector('code').textContent;try{await navigator.clipboard.writeText(t)}catch(_){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok){ev.target.textContent='Выделите код вручную';return;}}ev.target.textContent='Скопировано';setTimeout(()=>ev.target.textContent='Скопировать',1800);});});
 </script></body></html>

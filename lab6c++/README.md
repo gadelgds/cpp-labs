@@ -1,5 +1,7 @@
 # Лабораторная работа №6: Процессы и блок окружения
 
+**Подробная теория для каждой программы:** [читать на странице с разбором](explanations.html#detailed-theory) или [открыть текст theory.md](theory.md).
+
 [Условие](assignment.md) · [Программы](programs.html) · [Разбор и теория](explanations.html)
 
 ## 1. Запуск Блокнота
@@ -10,7 +12,7 @@ STARTUPINFOW и CreateProcessW согласованы с wchar_t. Родител
 
 ## 2. Родительский процесс
 
-Файл: [task2_parent.cpp](task2_parent.cpp). Соберите Parent.exe и Child.exe в одну папку, затем запустите Parent.exe. Рабочая папка может отличаться.
+Файл: [task2_parent.cpp](task2_parent.cpp). В Visual Studio откройте `visual_studio_2022/CppLabs.sln` и запустите проект `L06_2_Parent`: проект Child автоматически собирается в ту же папку. Для ручной сборки оба `.exe` должны находиться рядом.
 
 Parent задаёт STUDENT_ID=19045, создаёт наследуемый дескриптор себя и запускает Child с копией окружения. Затем Parent меняет значение на 99999, закрывает свои дескрипторы и завершается.
 
@@ -31,3 +33,5 @@ Child ждёт сигнала унаследованного дескрипто�
 ## Источники
 
 - [CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw) — Microsoft Learn
+
+Исходная подробная версия до исправлений сохранена: [explanations_original.html](explanations_original.html). Примеры кода в ней могут быть устаревшими; актуальные объяснения — в `explanations.html` и `theory.md`.

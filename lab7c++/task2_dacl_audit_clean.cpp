@@ -1,3 +1,6 @@
+
+
+
 #include <windows.h>
 #include <aclapi.h>
 #include <sddl.h>
@@ -5,6 +8,28 @@
 #include <fcntl.h>
 #include <iostream>
 #include <string>
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
+};
+
+
+bool CreateTestFile(TemporaryFile& temp) {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD length = GetTempPathW(MAX_PATH, directory);
+    if (!length || length >= MAX_PATH || !GetTempFileNameW(directory, L"acl", 0, temp.path)) return false;
+    HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    const char content[] = "DACL audit test file\r\n";
+    DWORD written = 0;
+    BOOL ok = WriteFile(file, content, sizeof(content) - 1, &written, nullptr);
+    CloseHandle(file);
+    return ok && written == sizeof(content) - 1;
+}
+
+
 
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*& kind) {
     switch (header->AceType) {
@@ -37,18 +62,26 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*& kind) {
 
 int wmain(int argc, wchar_t* argv[]) {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    if (GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR)
-        _setmode(_fileno(stdin), _O_U16TEXT);
+    if (argc > 2) {
+        std::wcout << L"Использование: task2.exe [путь к файлу]\n";
+        return 1;
+    }
+    TemporaryFile temp;
     std::wstring path;
     if (argc > 1) path = argv[1];
     else {
-        std::wcout << L"Введите полный путь к файлу: ";
-        std::getline(std::wcin, path);
+        if (!CreateTestFile(temp)) {
+            std::wcout << L"Не удалось создать временный тестовый файл.\n";
+            return 1;
+        }
+        path = temp.path;
+        std::wcout << L"Создан временный файл для проверки DACL.\n";
     }
     if (path.empty()) {
         std::wcout << L"Путь не указан.\n";
         return 1;
     }
+
 
     PACL dacl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;

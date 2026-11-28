@@ -1,5 +1,7 @@
 # Лабораторная работа №5: Буферизация файлов и виртуальная память
 
+**Подробная теория для каждой программы:** [читать на странице с разбором](explanations.html#detailed-theory) или [открыть текст theory.md](theory.md).
+
 [Условие](assignment.md) · [Программы](programs.html) · [Разбор и теория](explanations.html)
 
 ## 1. Небуферизированное чтение
@@ -32,3 +34,5 @@ FILE_FLAG_NO_BUFFERING отключает системное кэширован�
 
 - [Выравнивание при вводе-выводе](https://learn.microsoft.com/en-us/windows/win32/fileio/file-buffering) — Microsoft Learn
 - [Выделение виртуальной памяти](https://learn.microsoft.com/en-us/windows/win32/memory/allocating-virtual-memory) — Microsoft Learn
+
+Исходная подробная версия до исправлений сохранена: [explanations_original.html](explanations_original.html). Примеры кода в ней могут быть устаревшими; актуальные объяснения — в `explanations.html` и `theory.md`.
