@@ -12,7 +12,7 @@
 
 ## 2. Два варианта программы для записи MFT
 
-**Версия А** — [task2_mft_resident_theory.cpp](task2_mft_resident_theory.cpp): таблица атрибутов и их размеров. **Версия Б** — [task2_mft_and_file_content.cpp](task2_mft_and_file_content.cpp): таблица шестнадцатеричных байтов базовой записи MFT и отдельная таблица с текстовым содержимым созданного файла. Обе программы доступны с комментариями и без них в [programs.html](programs.html).
+**Версия А** — [task2_mft_resident_theory.cpp](task2_mft_resident_theory.cpp): таблица атрибутов и их размеров. **Версия Б** — [task2_mft_and_file_content.cpp](task2_mft_and_file_content.cpp): таблица шестнадцатеричных байтов базовой записи MFT и отдельная таблица с текстовым содержимым созданного файла. **Версия В** — [task2_mft_demo.cpp](task2_mft_demo.cpp): автономный учебный пример таблицы с синтетическими значениями; прав администратора не требует, но реальную запись не читает. Все варианты доступны в [programs.html](programs.html).
 
 Версия Б: `cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe`, затем `task2b.exe`. По умолчанию выводятся первые 128 байтов записи MFT и 256 байтов содержимого файла для каждого размера. `--preview` делает то же самое. Для полного вывода используйте `task2b.exe --full`; он содержит более 38 тысяч строк. Его можно сохранить командой `task2b.exe --full > task2b_output.txt`.
 

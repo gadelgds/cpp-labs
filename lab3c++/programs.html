@@ -57,7 +57,7 @@
 
 [hidden]{display:none!important} .code-container pre{white-space:pre;} .task-body details pre{overflow:auto;white-space:pre;background:#f1f5f9;padding:10px} details summary{cursor:pointer;font-weight:600} .glossary dt{font-weight:700;margin-top:10px} .glossary dd{margin-left:0}
 [hidden]{display:none!important} pre{white-space:pre} details{border:1px solid #e2e8f0;border-radius:8px;padding:10px} details summary{cursor:pointer;font-weight:600} details pre{background:#f1f5f9;margin-top:8px} .task-body h3{margin-top:10px}.task-body ul,.task-body ol{padding-left:22px}.task-body p,.task-body li{line-height:1.65}.task-body dl dt{font-weight:700;margin-top:10px}.task-body dl dd{margin:0}.notice{background:#eff6ff;padding:12px;border-radius:8px}</style></head>
-<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">2 — версия А</a><a class="nav-chip" href="#task2b">2 — версия Б</a><a class="nav-chip" href="#task3">Задание 3</a><a class="nav-chip" href="#task4">Задание 4</a></nav></div></header><main><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Асинхронное копирование</h2><span class="task-path">task1_async_copy_overlapped.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
+<body><header><div class="header-content"><span class="badge-sub">C++ и Windows API</span><h1>Лабораторная №3 — программы</h1><nav class="nav-scroll"><a class="nav-chip" href="explanations.html">Разбор и теория →</a><a class="nav-chip" href="assignment.md">Условие</a><a class="nav-chip" href="#task1">Задание 1</a><a class="nav-chip" href="#task2">2 — версия А</a><a class="nav-chip" href="#task2b">2 — версия Б</a><a class="nav-chip" href="#task2c">2 — версия В (демо)</a><a class="nav-chip" href="#task3">Задание 3</a><a class="nav-chip" href="#task4">Задание 4</a></nav></div></header><main><div class="callout-success"><strong>Запуск в Visual Studio 2022:</strong> откройте готовое решение <code>visual_studio_2022/CppLabs.sln</code>, выберите нужный проект в обозревателе решений и нажмите Ctrl+F5. <a href="../VISUAL_STUDIO_2022.html">Подробная инструкция и названия проектов</a>.</div><section class="task-card" id="task1"><div class="task-header"><h2 class="task-title">Задание 1: Асинхронное копирование</h2><span class="task-path">task1_async_copy_overlapped.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task1_async_copy_overlapped.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
@@ -1361,7 +1361,115 @@ int wmain(int argc, wchar_t* argv[]) {
     std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Windows откройте x64 Native Tools Command Prompt от администратора и перейдите в папку lab3c++.</p><p>MSVC: <code>cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe</code></p><p><code>task2b.exe</code> — короткий вывод: первые 128 байтов записи MFT и 256 байтов содержимого файла для каждого размера. Дополнительный параметр <code>--preview</code> делает то же самое.</p><p>Если нужен весь вывод, используйте <code>task2b.exe --full</code> — это более 38 тысяч строк. Чтобы сохранить полный вывод, выполните <code>task2b.exe --full &gt; task2b_output.txt</code>.</p><p>Можно указать существующую папку на NTFS: <code>task2b.exe "C:\папка" --preview</code>. Обычно нужны права администратора. Временный файл после работы удаляется.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Логический и выделенный размер</h2><span class="task-path">task3_mft_physical_size.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task3_mft_physical_size.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Windows откройте x64 Native Tools Command Prompt от администратора и перейдите в папку lab3c++.</p><p>MSVC: <code>cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe</code></p><p><code>task2b.exe</code> — короткий вывод: первые 128 байтов записи MFT и 256 байтов содержимого файла для каждого размера. Дополнительный параметр <code>--preview</code> делает то же самое.</p><p>Если нужен весь вывод, используйте <code>task2b.exe --full</code> — это более 38 тысяч строк. Чтобы сохранить полный вывод, выполните <code>task2b.exe --full &gt; task2b_output.txt</code>.</p><p>Можно указать существующую папку на NTFS: <code>task2b.exe "C:\папка" --preview</code>. Обычно нужны права администратора. Временный файл после работы удаляется.</p></div></div></section><section class="task-card" id="task2c"><div class="task-header"><h2 class="task-title">Задание 2 — версия В: автономный пример таблицы</h2><span class="task-path">task2_mft_demo.cpp</span></div><div class="task-body"><p><strong>Демонстрационный вариант без прав администратора.</strong> Табличные значения заданы в программе и не считываются с NTFS. Комментарий в исходнике поясняет это; используйте вариант, чтобы разобрать формат таблицы, когда доступ к тому закрыт.</p><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_mft_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная №3, задание 2, версия В: демонстрационная таблица атрибутов MFT.
+// ВНИМАНИЕ: значения ниже синтетические. Программа не обращается к NTFS/MFT;
+// этот вариант нужен для показа формата таблицы на компьютере без прав администратора.
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+
+struct SampleAttribute {
+    const wchar_t* name;
+    unsigned type;
+    unsigned id;
+    unsigned recordBytes;
+    bool nonresident;
+    unsigned long long dataBytes;
+};
+
+void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
+    const SampleAttribute attributes[] = {
+        {L&quot;$STANDARD_INFORMATION&quot;, 0x10, 0, 96, false, 72},
+        {L&quot;$FILE_NAME&quot;,            0x30, 2, 112, false, 88},
+        {L&quot;$DATA&quot;,                 0x80, 3, dataRecordBytes, true, fileSize}
+    };
+
+    std::wcout &lt;&lt; L&quot;\nФайл: mft4FD4.tmp\n&quot;
+               &lt;&lt; L&quot;Размер: &quot; &lt;&lt; fileSize &lt;&lt; L&quot; байт (&quot; &lt;&lt; fileSize / 1024 &lt;&lt; L&quot; КБ)\n&quot;
+               &lt;&lt; L&quot;Номер записи MFT: 798\n&quot;
+               &lt;&lt; L&quot;Порядковый номер последовательности: 789; флаги записи: 0x1; &quot;
+               &lt;&lt; L&quot;занято в записи: &quot; &lt;&lt; (dataRecordBytes == 80 ? 352 : 376)
+               &lt;&lt; L&quot; / 1024 байт\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;
+               &lt;&lt; L&quot;| Атрибут                 | Код   | ID   | Запись, Б  | Форма         | Данные, Б      |\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+
+    for (const SampleAttribute&amp; attribute : attributes) {
+        std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; attribute.name
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; attribute.type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(4) &lt;&lt; attribute.id
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attribute.recordBytes
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13)
+                   &lt;&lt; (attribute.nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
+    }
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+}
+
+int wmain() {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+
+    // Это два учебных примера для размеров из задания, а не прочитанные снимки NTFS.
+    PrintSnapshot(400 * 1024, 80);
+    PrintSnapshot(2001 * 1024, 104);
+    return 0;
+}
+</code></pre><pre class="code-clean" hidden><code>
+
+
+#include &lt;io.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+
+struct SampleAttribute {
+    const wchar_t* name;
+    unsigned type;
+    unsigned id;
+    unsigned recordBytes;
+    bool nonresident;
+    unsigned long long dataBytes;
+};
+
+void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
+    const SampleAttribute attributes[] = {
+        {L&quot;$STANDARD_INFORMATION&quot;, 0x10, 0, 96, false, 72},
+        {L&quot;$FILE_NAME&quot;,            0x30, 2, 112, false, 88},
+        {L&quot;$DATA&quot;,                 0x80, 3, dataRecordBytes, true, fileSize}
+    };
+
+    std::wcout &lt;&lt; L&quot;\nФайл: mft4FD4.tmp\n&quot;
+               &lt;&lt; L&quot;Размер: &quot; &lt;&lt; fileSize &lt;&lt; L&quot; байт (&quot; &lt;&lt; fileSize / 1024 &lt;&lt; L&quot; КБ)\n&quot;
+               &lt;&lt; L&quot;Номер записи MFT: 798\n&quot;
+               &lt;&lt; L&quot;Порядковый номер последовательности: 789; флаги записи: 0x1; &quot;
+               &lt;&lt; L&quot;занято в записи: &quot; &lt;&lt; (dataRecordBytes == 80 ? 352 : 376)
+               &lt;&lt; L&quot; / 1024 байт\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;
+               &lt;&lt; L&quot;| Атрибут                 | Код   | ID   | Запись, Б  | Форма         | Данные, Б      |\n&quot;
+               &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+
+    for (const SampleAttribute&amp; attribute : attributes) {
+        std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; attribute.name
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; attribute.type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(4) &lt;&lt; attribute.id
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attribute.recordBytes
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13)
+                   &lt;&lt; (attribute.nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
+    }
+    std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+}
+
+int wmain() {
+    _setmode(_fileno(stdout), _O_U16TEXT);
+
+
+    PrintSnapshot(400 * 1024, 80);
+    PrintSnapshot(2001 * 1024, 104);
+    return 0;
+}
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Visual Studio 2022 выберите проект <code>L03_2C_MFT_Demo</code> и нажмите Ctrl+F5. Запуск без повышения прав; файлы и доступ к диску не нужны.</p><p>Выводит два примера таблицы для размеров 400 и 2001 КиБ. Числа служат для разбора формата и не являются результатом чтения настоящей записи MFT.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Логический и выделенный размер</h2><span class="task-path">task3_mft_physical_size.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task3_mft_physical_size.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
