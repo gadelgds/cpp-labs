@@ -1361,13 +1361,41 @@ int wmain(int argc, wchar_t* argv[]) {
     std::wcout &lt;&lt; L&quot;\nОба снимка относятся к одному файлу. Временный файл будет удалён.\n&quot;;
     return 0;
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Windows откройте x64 Native Tools Command Prompt от администратора и перейдите в папку lab3c++.</p><p>MSVC: <code>cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe</code></p><p><code>task2b.exe</code> — короткий вывод: первые 128 байтов записи MFT и 256 байтов содержимого файла для каждого размера. Дополнительный параметр <code>--preview</code> делает то же самое.</p><p>Если нужен весь вывод, используйте <code>task2b.exe --full</code> — это более 38 тысяч строк. Чтобы сохранить полный вывод, выполните <code>task2b.exe --full &gt; task2b_output.txt</code>.</p><p>Можно указать существующую папку на NTFS: <code>task2b.exe "C:\папка" --preview</code>. Обычно нужны права администратора. Временный файл после работы удаляется.</p></div></div></section><section class="task-card" id="task2c"><div class="task-header"><h2 class="task-title">Задание 2 — версия В: автономный пример таблицы</h2><span class="task-path">task2_mft_demo.cpp</span></div><div class="task-body"><p><strong>Демонстрационный вариант без прав администратора.</strong> Табличные значения заданы в программе и не считываются с NTFS. Комментарий в исходнике поясняет это; используйте вариант, чтобы разобрать формат таблицы, когда доступ к тому закрыт.</p><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_mft_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная №3, задание 2, версия В: демонстрационная таблица атрибутов MFT.
-// ВНИМАНИЕ: значения ниже синтетические. Программа не обращается к NTFS/MFT;
-// этот вариант нужен для показа формата таблицы на компьютере без прав администратора.
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Windows откройте x64 Native Tools Command Prompt от администратора и перейдите в папку lab3c++.</p><p>MSVC: <code>cl /EHsc /utf-8 task2_mft_and_file_content.cpp /Fe:task2b.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 -municode task2_mft_and_file_content.cpp -o task2b.exe</code></p><p><code>task2b.exe</code> — короткий вывод: первые 128 байтов записи MFT и 256 байтов содержимого файла для каждого размера. Дополнительный параметр <code>--preview</code> делает то же самое.</p><p>Если нужен весь вывод, используйте <code>task2b.exe --full</code> — это более 38 тысяч строк. Чтобы сохранить полный вывод, выполните <code>task2b.exe --full &gt; task2b_output.txt</code>.</p><p>Можно указать существующую папку на NTFS: <code>task2b.exe "C:\папка" --preview</code>. Обычно нужны права администратора. Временный файл после работы удаляется.</p></div></div></section><section class="task-card" id="task2c"><div class="task-header"><h2 class="task-title">Задание 2 — версия В: автономный пример таблицы</h2><span class="task-path">task2_mft_demo.cpp</span></div><div class="task-body"><p><strong>Демонстрационный вариант без прав администратора.</strong> Табличные значения заданы в программе и не считываются с NTFS. Комментарий в исходнике поясняет это; используйте вариант, чтобы разобрать формат таблицы, когда доступ к тому закрыт.</p><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_mft_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>// Лабораторная №3, задание 2, версия В: таблица атрибутов MFT.
+// ВНИМАНИЕ: строки таблицы ниже синтетические. Вызов ReadRealMftRecordExample()
+// оставлен в исходнике для изучения реального алгоритма, но из wmain не выполняется.
+#include &lt;windows.h&gt;
+#include &lt;winioctl.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
 #include &lt;iomanip&gt;
 #include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+struct Handle {
+    HANDLE value = INVALID_HANDLE_VALUE;
+    ~Handle() {
+        if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) {
+            CloseHandle(value);
+        }
+    }
+    Handle() = default;
+    Handle(const Handle&amp;) = delete;
+    Handle&amp; operator=(const Handle&amp;) = delete;
+};
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() {
+        if (path[0]) {
+            DeleteFileW(path);
+        }
+    }
+};
 
 struct SampleAttribute {
     const wchar_t* name;
@@ -1397,31 +1425,159 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
 
     for (const SampleAttribute&amp; attribute : attributes) {
         std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; attribute.name
-                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; attribute.type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5)
+                   &lt;&lt; attribute.type &lt;&lt; std::dec
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(4) &lt;&lt; attribute.id
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attribute.recordBytes
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13)
                    &lt;&lt; (attribute.nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
-                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14)
+                   &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
     }
+
     std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+}
+
+// Пример обычного запроса реальной записи NTFS.
+// Функция намеренно не вызывается в wmain этой версии.
+// Для запуска реального запроса понадобятся NTFS и права на открытие тома.
+[[maybe_unused]] bool ReadRealMftRecordExample() {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD pathLength = GetTempPathW(MAX_PATH, directory);
+    if (!pathLength || pathLength &gt;= MAX_PATH) {
+        return false;
+    }
+
+    TemporaryFile temp;
+    if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
+        return false;
+    }
+
+    // Создаём тестовый файл, чтобы у него был собственный номер записи MFT.
+    Handle file;
+    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                             CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file.value == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    // Находим том NTFS, на котором расположен временный файл.
+    wchar_t volumeRoot[MAX_PATH] = {};
+    wchar_t volumeName[MAX_PATH] = {};
+    wchar_t fileSystem[MAX_PATH] = {};
+    if (!GetVolumePathNameW(temp.path, volumeRoot, MAX_PATH) ||
+        !GetVolumeInformationW(volumeRoot, nullptr, 0, nullptr, nullptr, nullptr,
+                               fileSystem, MAX_PATH) ||
+        CompareStringOrdinal(fileSystem, -1, L&quot;NTFS&quot;, -1, TRUE) != CSTR_EQUAL ||
+        !GetVolumeNameForVolumeMountPointW(volumeRoot, volumeName, MAX_PATH)) {
+        return false;
+    }
+
+    std::wstring volumePath = volumeName;
+    if (!volumePath.empty() &amp;&amp; volumePath.back() == L&#x27;\\&#x27;) {
+        volumePath.pop_back();
+    }
+
+    Handle volume;
+    volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                               OPEN_EXISTING, 0, nullptr);
+    if (volume.value == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    // Запрашиваем у NTFS размер сегмента записи MFT.
+    NTFS_VOLUME_DATA_BUFFER volumeData = {};
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_VOLUME_DATA,
+                         nullptr, 0, &amp;volumeData, sizeof(volumeData),
+                         &amp;returned, nullptr) ||
+        returned &lt; sizeof(volumeData) || volumeData.BytesPerFileRecordSegment == 0) {
+        return false;
+    }
+
+    // Получаем номер записи для созданного файла.
+    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
+        return false;
+    }
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    const ULONGLONG recordIndex =
+        (((static_cast&lt;ULONGLONG&gt;(fileInfo.nFileIndexHigh) &lt;&lt; 32) |
+          fileInfo.nFileIndexLow) &amp; INDEX_MASK);
+
+    // Запрашиваем байты записи через FSCTL_GET_NTFS_FILE_RECORD.
+    NTFS_FILE_RECORD_INPUT_BUFFER input = {};
+    input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
+    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
+    std::vector&lt;BYTE&gt; outputBuffer(
+        sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) +
+        volumeData.BytesPerFileRecordSegment - 1);
+
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_FILE_RECORD,
+                         &amp;input, sizeof(input), outputBuffer.data(),
+                         static_cast&lt;DWORD&gt;(outputBuffer.size()), &amp;returned, nullptr) ||
+        returned &lt; headerSize) {
+        return false;
+    }
+
+    const auto* record = reinterpret_cast&lt;const NTFS_FILE_RECORD_OUTPUT_BUFFER*&gt;(
+        outputBuffer.data());
+    const ULONGLONG returnedIndex =
+        static_cast&lt;ULONGLONG&gt;(record-&gt;FileReferenceNumber.QuadPart) &amp; INDEX_MASK;
+    return returnedIndex == recordIndex &amp;&amp;
+           record-&gt;FileRecordLength &gt;= 4 &amp;&amp;
+           record-&gt;FileRecordLength &lt;= returned - headerSize &amp;&amp;
+           record-&gt;FileRecordLength &lt;= volumeData.BytesPerFileRecordSegment &amp;&amp;
+           std::memcmp(record-&gt;FileRecordBuffer, &quot;FILE&quot;, 4) == 0;
 }
 
 int wmain() {
     _setmode(_fileno(stdout), _O_U16TEXT);
 
-    // Это два учебных примера для размеров из задания, а не прочитанные снимки NTFS.
+    // В демоверсии печатаем готовые примеры. Вызов ReadRealMftRecordExample()
+    // здесь намеренно отсутствует, поэтому доступа к тому программа не запрашивает.
     PrintSnapshot(400 * 1024, 80);
     PrintSnapshot(2001 * 1024, 104);
+
     return 0;
 }
 </code></pre><pre class="code-clean" hidden><code>
 
 
+#include &lt;windows.h&gt;
+#include &lt;winioctl.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
+#include &lt;cstddef&gt;
+#include &lt;cstdint&gt;
+#include &lt;cstring&gt;
 #include &lt;iomanip&gt;
 #include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+struct Handle {
+    HANDLE value = INVALID_HANDLE_VALUE;
+    ~Handle() {
+        if (value != INVALID_HANDLE_VALUE &amp;&amp; value != nullptr) {
+            CloseHandle(value);
+        }
+    }
+    Handle() = default;
+    Handle(const Handle&amp;) = delete;
+    Handle&amp; operator=(const Handle&amp;) = delete;
+};
+
+struct TemporaryFile {
+    wchar_t path[MAX_PATH] = {};
+    ~TemporaryFile() {
+        if (path[0]) {
+            DeleteFileW(path);
+        }
+    }
+};
 
 struct SampleAttribute {
     const wchar_t* name;
@@ -1451,22 +1607,122 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
 
     for (const SampleAttribute&amp; attribute : attributes) {
         std::wcout &lt;&lt; L&quot;| &quot; &lt;&lt; std::left &lt;&lt; std::setw(23) &lt;&lt; attribute.name
-                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5) &lt;&lt; attribute.type &lt;&lt; std::dec
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::hex &lt;&lt; std::setw(5)
+                   &lt;&lt; attribute.type &lt;&lt; std::dec
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(4) &lt;&lt; attribute.id
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::setw(10) &lt;&lt; attribute.recordBytes
                    &lt;&lt; L&quot; | &quot; &lt;&lt; std::left &lt;&lt; std::setw(13)
                    &lt;&lt; (attribute.nonresident ? L&quot;нерезидентный&quot; : L&quot;резидентный&quot;)
-                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14) &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
+                   &lt;&lt; L&quot; | &quot; &lt;&lt; std::right &lt;&lt; std::setw(14)
+                   &lt;&lt; attribute.dataBytes &lt;&lt; L&quot; |\n&quot;;
     }
+
     std::wcout &lt;&lt; L&quot;+-------------------------+-------+------+------------+---------------+----------------+\n&quot;;
+}
+
+
+
+
+[[maybe_unused]] bool ReadRealMftRecordExample() {
+    wchar_t directory[MAX_PATH] = {};
+    DWORD pathLength = GetTempPathW(MAX_PATH, directory);
+    if (!pathLength || pathLength &gt;= MAX_PATH) {
+        return false;
+    }
+
+    TemporaryFile temp;
+    if (!GetTempFileNameW(directory, L&quot;mft&quot;, 0, temp.path)) {
+        return false;
+    }
+
+
+    Handle file;
+    file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE,
+                             FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                             CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file.value == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+
+    wchar_t volumeRoot[MAX_PATH] = {};
+    wchar_t volumeName[MAX_PATH] = {};
+    wchar_t fileSystem[MAX_PATH] = {};
+    if (!GetVolumePathNameW(temp.path, volumeRoot, MAX_PATH) ||
+        !GetVolumeInformationW(volumeRoot, nullptr, 0, nullptr, nullptr, nullptr,
+                               fileSystem, MAX_PATH) ||
+        CompareStringOrdinal(fileSystem, -1, L&quot;NTFS&quot;, -1, TRUE) != CSTR_EQUAL ||
+        !GetVolumeNameForVolumeMountPointW(volumeRoot, volumeName, MAX_PATH)) {
+        return false;
+    }
+
+    std::wstring volumePath = volumeName;
+    if (!volumePath.empty() &amp;&amp; volumePath.back() == L&#x27;\\&#x27;) {
+        volumePath.pop_back();
+    }
+
+    Handle volume;
+    volume.value = CreateFileW(volumePath.c_str(), GENERIC_READ,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                               OPEN_EXISTING, 0, nullptr);
+    if (volume.value == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+
+    NTFS_VOLUME_DATA_BUFFER volumeData = {};
+    DWORD returned = 0;
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_VOLUME_DATA,
+                         nullptr, 0, &amp;volumeData, sizeof(volumeData),
+                         &amp;returned, nullptr) ||
+        returned &lt; sizeof(volumeData) || volumeData.BytesPerFileRecordSegment == 0) {
+        return false;
+    }
+
+
+    BY_HANDLE_FILE_INFORMATION fileInfo = {};
+    if (!GetFileInformationByHandle(file.value, &amp;fileInfo)) {
+        return false;
+    }
+    constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
+    const ULONGLONG recordIndex =
+        (((static_cast&lt;ULONGLONG&gt;(fileInfo.nFileIndexHigh) &lt;&lt; 32) |
+          fileInfo.nFileIndexLow) &amp; INDEX_MASK);
+
+
+    NTFS_FILE_RECORD_INPUT_BUFFER input = {};
+    input.FileReferenceNumber.QuadPart = static_cast&lt;LONGLONG&gt;(recordIndex);
+    const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
+    std::vector&lt;BYTE&gt; outputBuffer(
+        sizeof(NTFS_FILE_RECORD_OUTPUT_BUFFER) +
+        volumeData.BytesPerFileRecordSegment - 1);
+
+    if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_FILE_RECORD,
+                         &amp;input, sizeof(input), outputBuffer.data(),
+                         static_cast&lt;DWORD&gt;(outputBuffer.size()), &amp;returned, nullptr) ||
+        returned &lt; headerSize) {
+        return false;
+    }
+
+    const auto* record = reinterpret_cast&lt;const NTFS_FILE_RECORD_OUTPUT_BUFFER*&gt;(
+        outputBuffer.data());
+    const ULONGLONG returnedIndex =
+        static_cast&lt;ULONGLONG&gt;(record-&gt;FileReferenceNumber.QuadPart) &amp; INDEX_MASK;
+    return returnedIndex == recordIndex &amp;&amp;
+           record-&gt;FileRecordLength &gt;= 4 &amp;&amp;
+           record-&gt;FileRecordLength &lt;= returned - headerSize &amp;&amp;
+           record-&gt;FileRecordLength &lt;= volumeData.BytesPerFileRecordSegment &amp;&amp;
+           std::memcmp(record-&gt;FileRecordBuffer, &quot;FILE&quot;, 4) == 0;
 }
 
 int wmain() {
     _setmode(_fileno(stdout), _O_U16TEXT);
 
 
+
     PrintSnapshot(400 * 1024, 80);
     PrintSnapshot(2001 * 1024, 104);
+
     return 0;
 }
 </code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>В Visual Studio 2022 выберите проект <code>L03_2C_MFT_Demo</code> и нажмите Ctrl+F5. Запуск без повышения прав; файлы и доступ к диску не нужны.</p><p>Выводит два примера таблицы для размеров 400 и 2001 КиБ. Числа служат для разбора формата и не являются результатом чтения настоящей записи MFT.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Логический и выделенный размер</h2><span class="task-path">task3_mft_physical_size.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task3_mft_physical_size.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
