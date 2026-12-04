@@ -7,7 +7,7 @@
 
 const DWORD FILE_SIZE_10MB = 10 * 1024 * 1024; // 10 МБ
 
-// Создание тестового файла на 10 МБ со случайными символами
+// Создаёт одинаковый по содержимому тестовый файл; фиксированный seed делает набор букв повторяемым.
 bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
     HANDLE hFile = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return false;
@@ -31,7 +31,7 @@ bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
     return true;
 }
 
-// Замер времени чтения через QueryPerformanceCounter
+// Читает файл целыми блоками и возвращает длительность; -1 означает ошибку открытия или чтения.
 double BenchmarkReading(const wchar_t* path, DWORD flags, void* buffer, DWORD readChunkSize) {
     HANDLE hFile = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, flags, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return -1.0;
@@ -80,7 +80,7 @@ int main() {
     }
     std::wcout << L"Логический сектор тома: " << sectorSize << L" байт." << std::endl;
 
-    // 2. Демонстрация ошибки ERROR_INVALID_PARAMETER (код 87)
+    // 2. Намеренно нарушаем условия небуферизированного чтения: стековый адрес и длина 1000 не гарантируют выравнивание.
     std::wcout << L"\n2. Попытка чтения в невыровненный буфер (char unalignedBuf[1000])..." << std::endl;
     HANDLE hDirect = CreateFileW(testFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                  FILE_FLAG_NO_BUFFERING, NULL);
@@ -99,7 +99,7 @@ int main() {
         CloseHandle(hDirect);
     }
 
-    // 3. Буфер VirtualAlloc выравнивается по размеру страницы.
+    // 3. VirtualAlloc возвращает выровненный адрес; дополнительно проверяем кратность размеру сектора данного тома.
     std::wcout << L"\n3. Выделение выровненного буфера через VirtualAlloc (64 КБ)..." << std::endl;
     const DWORD alignedChunkSize = 64 * 1024; // 64 КБ (кратно 4096)
     if (alignedChunkSize % sectorSize != 0 || FILE_SIZE_10MB % sectorSize != 0) {
@@ -120,14 +120,14 @@ int main() {
         return 1;
     }
 
-    // 4. Сравнение скорости чтения с кэшированием и без кэширования
+    // 4. Одинаковый файл читается сначала через системный кэш, затем с FILE_FLAG_NO_BUFFERING.
     std::wcout << L"\n4. Сравнение производительности чтения 10 МБ (QueryPerformanceCounter):" << std::endl;
 
-    // Тест А: Со стандартным кэшированием ОС (FILE_ATTRIBUTE_NORMAL)
+    // Тест A использует обычный ввод-вывод; блок и буфер остаются выровненными и в этом режиме.
     double timeCached = BenchmarkReading(testFile, FILE_ATTRIBUTE_NORMAL, alignedBuffer, alignedChunkSize);
     std::wcout << L"   А) Стандартное чтение (с системным кэшем):  " << timeCached << L" мс" << std::endl;
 
-    // Тест Б: Небуферизированный ввод-вывод (FILE_FLAG_NO_BUFFERING)
+    // Тест Б минует системный файловый кэш; результат всё равно зависит от устройства и прогретого кэша диска.
     double timeDirect = BenchmarkReading(testFile, FILE_FLAG_NO_BUFFERING, alignedBuffer, alignedChunkSize);
     std::wcout << L"   Б) Прямое чтение (без промежуточного кэша): " << timeDirect << L" мс" << std::endl;
     std::wcout << L"Кэшированный тест выполнялся первым; время зависит от кэша. -1 означает ошибку чтения." << std::endl;

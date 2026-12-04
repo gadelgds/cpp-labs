@@ -67,6 +67,7 @@
 
 // Меняет состояние одной привилегии. Код 1300 тоже означает неуспех.
 DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+    // AdjustTokenPrivileges может вернуть успех, хотя токен не содержит привилегию; проверяем второй код отдельно.
     TOKEN_PRIVILEGES requested = {};
     requested.PrivilegeCount = 1;
     requested.Privileges[0].Luid = luid;
@@ -78,6 +79,7 @@ DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
 
 // Получает исходные атрибуты привилегии, чтобы восстановить их в конце.
 bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attributes) {
+    // Первый запрос узнаёт нужный размер буфера, второй получает список привилегий токена.
     DWORD bytes = 0;
     GetTokenInformation(token, TokenPrivileges, nullptr, 0, &amp;bytes);
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
@@ -98,6 +100,7 @@ bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attribut
 
 // Повторно открывает тестовый процесс: права проверяются по его DACL.
 bool TryOpen(DWORD pid, const wchar_t* label) {
+    // Проверяется доступ только к дочернему тестовому процессу, созданному этой программой.
     HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!process) {
         std::wcout &lt;&lt; label &lt;&lt; L&quot;: отказ, код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
@@ -109,7 +112,7 @@ bool TryOpen(DWORD pid, const wchar_t* label) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
-    // Дочерний экземпляр завершится сразу после ResumeThread.
+    // Запущенный самой программой дочерний экземпляр служит контролируемой целью проверки доступа.
     if (argc == 2 &amp;&amp; std::wstring(argv[1]) == L&quot;--child&quot;) return 0;
     _setmode(_fileno(stdout), _O_U16TEXT);
     std::wcout &lt;&lt; L&quot;=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n&quot;;
@@ -135,7 +138,7 @@ int wmain(int argc, wchar_t* argv[]) {
     std::wcout &lt;&lt; (found ? L&quot;Привилегия присутствует в токене.\n&quot; :
                             L&quot;Привилегии нет в токене. Включить её нельзя.\n&quot;);
 
-    // Создаём тестовый процесс с пустым DACL; никакие чужие процессы не меняем.
+    // Пустой DACL задаёт тестовую ситуацию; опыт не открывает и не меняет чужие процессы.
     ACL acl = {};
     SECURITY_DESCRIPTOR sd = {};
     if (!InitializeAcl(&amp;acl, sizeof(acl), ACL_REVISION) ||
@@ -164,7 +167,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    // Сначала отключаем привилегию, даже если она была включена при запуске.
+    // Для сопоставления начинаем с выключенной SeDebugPrivilege независимо от исходного флага токена.
     DWORD disableStatus = SetPrivilege(token, luid, 0);
     if (disableStatus != ERROR_SUCCESS &amp;&amp; disableStatus != ERROR_NOT_ALL_ASSIGNED)
         std::wcout &lt;&lt; L&quot;Не удалось отключить привилегию, код &quot; &lt;&lt; disableStatus &lt;&lt; L&quot;\n&quot;;
@@ -182,7 +185,7 @@ int wmain(int argc, wchar_t* argv[]) {
     else
         std::wcout &lt;&lt; L&quot;Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n&quot;;
 
-    // Возвращаем первоначальное состояние токена и завершаем наш тестовый процесс.
+    // Восстанавливаем исходные атрибуты привилегии и затем разрешаем тестовому процессу завершиться.
     if (found) {
         DWORD restoreStatus = SetPrivilege(token, luid, original);
         if (restoreStatus != ERROR_SUCCESS)
@@ -198,14 +201,19 @@ int wmain(int argc, wchar_t* argv[]) {
     CloseHandle(token);
     return 0;
 }
-</code></pre><pre class="code-clean" hidden><code>#include &lt;windows.h&gt;
+</code></pre><pre class="code-clean" hidden><code>
+
+
+#include &lt;windows.h&gt;
 #include &lt;io.h&gt;
 #include &lt;fcntl.h&gt;
 #include &lt;iostream&gt;
 #include &lt;string&gt;
 #include &lt;vector&gt;
 
+
 DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+
     TOKEN_PRIVILEGES requested = {};
     requested.PrivilegeCount = 1;
     requested.Privileges[0].Luid = luid;
@@ -215,7 +223,9 @@ DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
     return GetLastError();
 }
 
+
 bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attributes) {
+
     DWORD bytes = 0;
     GetTokenInformation(token, TokenPrivileges, nullptr, 0, &amp;bytes);
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
@@ -234,7 +244,9 @@ bool FindPrivilege(HANDLE token, LUID luid, bool&amp; found, DWORD&amp; attribut
     return true;
 }
 
+
 bool TryOpen(DWORD pid, const wchar_t* label) {
+
     HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!process) {
         std::wcout &lt;&lt; label &lt;&lt; L&quot;: отказ, код &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
@@ -246,6 +258,7 @@ bool TryOpen(DWORD pid, const wchar_t* label) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+
     if (argc == 2 &amp;&amp; std::wstring(argv[1]) == L&quot;--child&quot;) return 0;
     _setmode(_fileno(stdout), _O_U16TEXT);
     std::wcout &lt;&lt; L&quot;=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n&quot;;
@@ -270,6 +283,7 @@ int wmain(int argc, wchar_t* argv[]) {
     }
     std::wcout &lt;&lt; (found ? L&quot;Привилегия присутствует в токене.\n&quot; :
                             L&quot;Привилегии нет в токене. Включить её нельзя.\n&quot;);
+
 
     ACL acl = {};
     SECURITY_DESCRIPTOR sd = {};
@@ -299,6 +313,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
+
     DWORD disableStatus = SetPrivilege(token, luid, 0);
     if (disableStatus != ERROR_SUCCESS &amp;&amp; disableStatus != ERROR_NOT_ALL_ASSIGNED)
         std::wcout &lt;&lt; L&quot;Не удалось отключить привилегию, код &quot; &lt;&lt; disableStatus &lt;&lt; L&quot;\n&quot;;
@@ -315,6 +330,7 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcout &lt;&lt; L&quot;Результат: доступ появился после включения привилегии.\n&quot;;
     else
         std::wcout &lt;&lt; L&quot;Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n&quot;;
+
 
     if (found) {
         DWORD restoreStatus = SetPrivilege(token, luid, original);
@@ -343,12 +359,14 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;string&gt;
 
 struct TemporaryFile {
+    // Временный пример удаляется автоматически, включая выход после ошибки.
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
 // Без аргумента создаём временный файл сами; его имя уникально для запуска.
 bool CreateTestFile(TemporaryFile&amp; temp) {
+    // Создание происходит в системной временной папке с уникальным именем для данного запуска.
     wchar_t directory[MAX_PATH] = {};
     DWORD length = GetTempPathW(MAX_PATH, directory);
     if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;acl&quot;, 0, temp.path)) return false;
@@ -365,6 +383,7 @@ bool CreateTestFile(TemporaryFile&amp; temp) {
 // Для обычных и callback ACE SID расположен после заголовка и маски.
 // Для object ACE перед SID могут находиться один или два GUID.
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
+    // Тип ACE определяет его структуру; для object ACE пропускаем необязательные GUID перед SID.
     switch (header-&gt;AceType) {
     case ACCESS_ALLOWED_ACE_TYPE:
     case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
@@ -394,6 +413,7 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+    // Можно передать свой путь; без аргумента программа сама создаёт временный файл для аудита.
     _setmode(_fileno(stdout), _O_U16TEXT);
     if (argc &gt; 2) {
         std::wcout &lt;&lt; L&quot;Использование: task2.exe [путь к файлу]\n&quot;;
@@ -415,7 +435,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    // Получаем копию дескриптора: DACL указывает внутрь этого блока.
+    // Windows выделяет descriptor; dacl указывает внутрь него и остаётся действительным до LocalFree.
     PACL dacl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
     DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
@@ -442,6 +462,7 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcout &lt;&lt; L&quot;Пустой DACL: записей, разрешающих доступ, нет.\n&quot;;
 
     bool failed = false;
+    // Перебираем ACE в том порядке, в каком они находятся в DACL, и печатаем вид и SID каждой записи.
     for (DWORD i = 0; i &lt; info.AceCount; ++i) {
         void* raw = nullptr;
         if (!GetAce(dacl, i, &amp;raw)) {
@@ -482,12 +503,14 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;string&gt;
 
 struct TemporaryFile {
+
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
 
 bool CreateTestFile(TemporaryFile&amp; temp) {
+
     wchar_t directory[MAX_PATH] = {};
     DWORD length = GetTempPathW(MAX_PATH, directory);
     if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;acl&quot;, 0, temp.path)) return false;
@@ -504,6 +527,7 @@ bool CreateTestFile(TemporaryFile&amp; temp) {
 
 
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
+
     switch (header-&gt;AceType) {
     case ACCESS_ALLOWED_ACE_TYPE:
     case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
@@ -533,6 +557,7 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*&amp; kind) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+
     _setmode(_fileno(stdout), _O_U16TEXT);
     if (argc &gt; 2) {
         std::wcout &lt;&lt; L&quot;Использование: task2.exe [путь к файлу]\n&quot;;
@@ -581,6 +606,7 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcout &lt;&lt; L&quot;Пустой DACL: записей, разрешающих доступ, нет.\n&quot;;
 
     bool failed = false;
+
     for (DWORD i = 0; i &lt; info.AceCount; ++i) {
         void* raw = nullptr;
         if (!GetAce(dacl, i, &amp;raw)) {

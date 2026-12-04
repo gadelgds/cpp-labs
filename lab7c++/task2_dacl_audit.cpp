@@ -10,12 +10,14 @@
 #include <string>
 
 struct TemporaryFile {
+    // Временный пример удаляется автоматически, включая выход после ошибки.
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
 // Без аргумента создаём временный файл сами; его имя уникально для запуска.
 bool CreateTestFile(TemporaryFile& temp) {
+    // Создание происходит в системной временной папке с уникальным именем для данного запуска.
     wchar_t directory[MAX_PATH] = {};
     DWORD length = GetTempPathW(MAX_PATH, directory);
     if (!length || length >= MAX_PATH || !GetTempFileNameW(directory, L"acl", 0, temp.path)) return false;
@@ -32,6 +34,7 @@ bool CreateTestFile(TemporaryFile& temp) {
 // Для обычных и callback ACE SID расположен после заголовка и маски.
 // Для object ACE перед SID могут находиться один или два GUID.
 PSID GetAceSid(ACE_HEADER* header, const wchar_t*& kind) {
+    // Тип ACE определяет его структуру; для object ACE пропускаем необязательные GUID перед SID.
     switch (header->AceType) {
     case ACCESS_ALLOWED_ACE_TYPE:
     case ACCESS_ALLOWED_CALLBACK_ACE_TYPE:
@@ -61,6 +64,7 @@ PSID GetAceSid(ACE_HEADER* header, const wchar_t*& kind) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+    // Можно передать свой путь; без аргумента программа сама создаёт временный файл для аудита.
     _setmode(_fileno(stdout), _O_U16TEXT);
     if (argc > 2) {
         std::wcout << L"Использование: task2.exe [путь к файлу]\n";
@@ -82,7 +86,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    // Получаем копию дескриптора: DACL указывает внутрь этого блока.
+    // Windows выделяет descriptor; dacl указывает внутрь него и остаётся действительным до LocalFree.
     PACL dacl = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
     DWORD status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT,
@@ -109,6 +113,7 @@ int wmain(int argc, wchar_t* argv[]) {
         std::wcout << L"Пустой DACL: записей, разрешающих доступ, нет.\n";
 
     bool failed = false;
+    // Перебираем ACE в том порядке, в каком они находятся в DACL, и печатаем вид и SID каждой записи.
     for (DWORD i = 0; i < info.AceCount; ++i) {
         void* raw = nullptr;
         if (!GetAce(dacl, i, &raw)) {

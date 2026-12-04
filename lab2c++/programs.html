@@ -569,29 +569,35 @@
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== Исследование моделей данных C++ и Win32 ===" &lt;&lt; std::endl;
+    // Выводим архитектуру, для которой собрана программа: результат sizeof
+    // зависит от разрядности указателей в исполняемом файле.
+    std::cout &lt;&lt; &quot;=== Исследование моделей данных C++ и Win32 ===&quot; &lt;&lt; std::endl;
 
     #if defined(_WIN64)
-    std::cout &lt;&lt; "Архитектура: x64 (64-битная система)" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Архитектура: x64 (64-битная система)&quot; &lt;&lt; std::endl;
     #elif defined(_WIN32)
-    std::cout &lt;&lt; "Архитектура: x86 (32-битная система)" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Архитектура: x86 (32-битная система)&quot; &lt;&lt; std::endl;
     #endif
 
-    std::cout &lt;&lt; "\n[Базовые типы C++]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(int):       " &lt;&lt; sizeof(int)       &lt;&lt; " байт (" &lt;&lt; sizeof(int) * 8       &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(long):      " &lt;&lt; sizeof(long)      &lt;&lt; " байт (" &lt;&lt; sizeof(long) * 8      &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(long long): " &lt;&lt; sizeof(long long) &lt;&lt; " байт (" &lt;&lt; sizeof(long long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(void*):     " &lt;&lt; sizeof(void*)     &lt;&lt; " байт (" &lt;&lt; sizeof(void*) * 8     &lt;&lt; " бит)" &lt;&lt; std::endl;
+    // Сравниваем обычные целые числа с указателем. В Windows x64 int и long
+    // остаются 4-байтовыми, а указатель становится 8-байтовым.
+    std::cout &lt;&lt; &quot;\n[Базовые типы C++]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(int):       &quot; &lt;&lt; sizeof(int)       &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int) * 8       &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(long):      &quot; &lt;&lt; sizeof(long)      &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long) * 8      &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(long long): &quot; &lt;&lt; sizeof(long long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(void*):     &quot; &lt;&lt; sizeof(void*)     &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(void*) * 8     &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
 
-    std::cout &lt;&lt; "\n[Типы Win32 API]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(DWORD):     " &lt;&lt; sizeof(DWORD)     &lt;&lt; " байт (" &lt;&lt; sizeof(DWORD) * 8     &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(LONG):      " &lt;&lt; sizeof(LONG)      &lt;&lt; " байт (" &lt;&lt; sizeof(LONG) * 8      &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(ULONG_PTR): " &lt;&lt; sizeof(ULONG_PTR) &lt;&lt; " байт (" &lt;&lt; sizeof(ULONG_PTR) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(DWORD_PTR): " &lt;&lt; sizeof(DWORD_PTR) &lt;&lt; " байт (" &lt;&lt; sizeof(DWORD_PTR) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(INT_PTR):   " &lt;&lt; sizeof(INT_PTR)   &lt;&lt; " байт (" &lt;&lt; sizeof(INT_PTR) * 8   &lt;&lt; " бит)" &lt;&lt; std::endl;
+    // DWORD и LONG имеют фиксированный размер, а типы *_PTR предназначены
+    // для хранения значений, размер которых меняется вместе с указателем.
+    std::cout &lt;&lt; &quot;\n[Типы Win32 API]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(DWORD):     &quot; &lt;&lt; sizeof(DWORD)     &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(DWORD) * 8     &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(LONG):      &quot; &lt;&lt; sizeof(LONG)      &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(LONG) * 8      &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(ULONG_PTR): &quot; &lt;&lt; sizeof(ULONG_PTR) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(ULONG_PTR) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(DWORD_PTR): &quot; &lt;&lt; sizeof(DWORD_PTR) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(DWORD_PTR) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(INT_PTR):   &quot; &lt;&lt; sizeof(INT_PTR)   &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(INT_PTR) * 8   &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -602,29 +608,35 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== Исследование моделей данных C++ и Win32 ===" &lt;&lt; std::endl;
+
+
+    std::cout &lt;&lt; &quot;=== Исследование моделей данных C++ и Win32 ===&quot; &lt;&lt; std::endl;
 
     #if defined(_WIN64)
-    std::cout &lt;&lt; "Архитектура: x64 (64-битная система)" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Архитектура: x64 (64-битная система)&quot; &lt;&lt; std::endl;
     #elif defined(_WIN32)
-    std::cout &lt;&lt; "Архитектура: x86 (32-битная система)" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Архитектура: x86 (32-битная система)&quot; &lt;&lt; std::endl;
     #endif
 
-    std::cout &lt;&lt; "\n[Базовые типы C++]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(int):       " &lt;&lt; sizeof(int)       &lt;&lt; " байт (" &lt;&lt; sizeof(int) * 8       &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(long):      " &lt;&lt; sizeof(long)      &lt;&lt; " байт (" &lt;&lt; sizeof(long) * 8      &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(long long): " &lt;&lt; sizeof(long long) &lt;&lt; " байт (" &lt;&lt; sizeof(long long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(void*):     " &lt;&lt; sizeof(void*)     &lt;&lt; " байт (" &lt;&lt; sizeof(void*) * 8     &lt;&lt; " бит)" &lt;&lt; std::endl;
 
-    std::cout &lt;&lt; "\n[Типы Win32 API]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(DWORD):     " &lt;&lt; sizeof(DWORD)     &lt;&lt; " байт (" &lt;&lt; sizeof(DWORD) * 8     &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(LONG):      " &lt;&lt; sizeof(LONG)      &lt;&lt; " байт (" &lt;&lt; sizeof(LONG) * 8      &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(ULONG_PTR): " &lt;&lt; sizeof(ULONG_PTR) &lt;&lt; " байт (" &lt;&lt; sizeof(ULONG_PTR) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(DWORD_PTR): " &lt;&lt; sizeof(DWORD_PTR) &lt;&lt; " байт (" &lt;&lt; sizeof(DWORD_PTR) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "sizeof(INT_PTR):   " &lt;&lt; sizeof(INT_PTR)   &lt;&lt; " байт (" &lt;&lt; sizeof(INT_PTR) * 8   &lt;&lt; " бит)" &lt;&lt; std::endl;
+
+    std::cout &lt;&lt; &quot;\n[Базовые типы C++]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(int):       &quot; &lt;&lt; sizeof(int)       &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int) * 8       &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(long):      &quot; &lt;&lt; sizeof(long)      &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long) * 8      &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(long long): &quot; &lt;&lt; sizeof(long long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(void*):     &quot; &lt;&lt; sizeof(void*)     &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(void*) * 8     &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+
+
+
+    std::cout &lt;&lt; &quot;\n[Типы Win32 API]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(DWORD):     &quot; &lt;&lt; sizeof(DWORD)     &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(DWORD) * 8     &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(LONG):      &quot; &lt;&lt; sizeof(LONG)      &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(LONG) * 8      &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(ULONG_PTR): &quot; &lt;&lt; sizeof(ULONG_PTR) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(ULONG_PTR) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(DWORD_PTR): &quot; &lt;&lt; sizeof(DWORD_PTR) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(DWORD_PTR) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;sizeof(INT_PTR):   &quot; &lt;&lt; sizeof(INT_PTR)   &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(INT_PTR) * 8   &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -684,23 +696,29 @@ sizeof(INT_PTR):   8 байт (64 бит)</pre>
 
 // Исправлено: замена DWORD на DWORD_PTR для предотвращения усечения адреса в x64
 void ProcessData(DWORD_PTR dataStylePointer) {
+    // DWORD_PTR способен вместить указатель и в x86, и в x64.
+    // reinterpret_cast восстанавливает адрес исходной переменной.
     int* pNumber = reinterpret_cast&lt;int*&gt;(dataStylePointer);
     if (pNumber != nullptr) {
-        std::cout &lt;&lt; "Value: " &lt;&lt; *pNumber &lt;&lt; std::endl;
+        // Разыменование читает значение int по адресу, а не само число-адрес.
+        std::cout &lt;&lt; &quot;Value: &quot; &lt;&lt; *pNumber &lt;&lt; std::endl;
     }
 }
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
+    // Создаём значение и указатель на него; время жизни переменной
+    // продолжается до конца main, поэтому адрес действителен при вызове.
     int criticalValue = 2026;
     int* lpContext = &amp;criticalValue;
 
     // Исправлено: каст указателя в 64-битный тип DWORD_PTR вместо 32-битного DWORD
     DWORD_PTR SAFE_PTR = (DWORD_PTR)lpContext;
 
+    // Передаём адрес через целочисленный тип, не теряющий старшие биты x64.
     ProcessData(SAFE_PTR);
 
     return 0;
@@ -709,22 +727,30 @@ int main() {
             <pre class="code-no-comments"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 
+
 void ProcessData(DWORD_PTR dataStylePointer) {
+
+
     int* pNumber = reinterpret_cast&lt;int*&gt;(dataStylePointer);
     if (pNumber != nullptr) {
-        std::cout &lt;&lt; "Value: " &lt;&lt; *pNumber &lt;&lt; std::endl;
+
+        std::cout &lt;&lt; &quot;Value: &quot; &lt;&lt; *pNumber &lt;&lt; std::endl;
     }
 }
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
+
+
 
     int criticalValue = 2026;
     int* lpContext = &amp;criticalValue;
 
+
     DWORD_PTR SAFE_PTR = (DWORD_PTR)lpContext;
+
 
     ProcessData(SAFE_PTR);
 
@@ -772,12 +798,14 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    // 1. Создание/открытие файла (объект ядра File)
+    // 1. CreateFileW создаёт настоящий файловый объект ядра. CREATE_ALWAYS
+    // очищает одноимённый тестовый файл, а DELETE_ON_CLOSE удалит его при
+    // закрытии последнего дескриптора.
     HANDLE hFile = CreateFileW(
-        L"temp_kernel_demo.tmp",
+        L&quot;temp_kernel_demo.tmp&quot;,
         GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ,
         NULL,
@@ -786,25 +814,28 @@ int main() {
         NULL
     );
 
-    // 2. Создание события (объект ядра Event)
+    // 2. Создаём событие с ручным сбросом, первоначально несигнальное.
+    // Оно не используется для ожидания в этом примере: мы только печатаем HANDLE.
     HANDLE hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
 
-    // 3. Получение дескриптора текущего процесса (псевдо-хэндл)
+    // 3. Это псевдо-дескриптор текущего процесса, а не новая запись,
+    // которую нужно закрывать как обычный HANDLE.
     HANDLE hProcess = GetCurrentProcess();
 
-    std::cout &lt;&lt; "=== Объекты ядра Windows и их дескрипторы ===" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "1. File Handle (CreateFile):          " &lt;&lt; (void*)hFile    &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hFile    &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "2. Event Handle (CreateEvent):        " &lt;&lt; (void*)hEvent   &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hEvent   &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "3. Current Process (GetCurrentProcess): " &lt;&lt; (void*)hProcess &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hProcess &lt;&lt; ")" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== Объекты ядра Windows и их дескрипторы ===&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;1. File Handle (CreateFile):          &quot; &lt;&lt; (void*)hFile    &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hFile    &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;2. Event Handle (CreateEvent):        &quot; &lt;&lt; (void*)hEvent   &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hEvent   &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;3. Current Process (GetCurrentProcess): &quot; &lt;&lt; (void*)hProcess &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hProcess &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
 
-    // Закрытие реальных дескрипторов
+    // Закрываем созданные настоящие объекты. Значение INVALID_HANDLE_VALUE
+    // у файла и NULL у события означают, что соответствующий вызов не удался.
     if (hFile != INVALID_HANDLE_VALUE) {
         CloseHandle(hFile);
     }
     if (hEvent != NULL) {
         CloseHandle(hEvent);
     }
-    // Псевдо-дескриптор hProcess закрывать через CloseHandle не нужно!
+    // GetCurrentProcess возвращает псевдо-дескриптор, его не закрывают.
 
     return 0;
 }
@@ -815,11 +846,14 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
+
+
+
     HANDLE hFile = CreateFileW(
-        L"temp_kernel_demo.tmp",
+        L&quot;temp_kernel_demo.tmp&quot;,
         GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ,
         NULL,
@@ -828,14 +862,20 @@ int main() {
         NULL
     );
 
+
+
     HANDLE hEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+
+
 
     HANDLE hProcess = GetCurrentProcess();
 
-    std::cout &lt;&lt; "=== Объекты ядра Windows и их дескрипторы ===" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "1. File Handle (CreateFile):          " &lt;&lt; (void*)hFile    &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hFile    &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "2. Event Handle (CreateEvent):        " &lt;&lt; (void*)hEvent   &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hEvent   &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "3. Current Process (GetCurrentProcess): " &lt;&lt; (void*)hProcess &lt;&lt; " (UINT_PTR: " &lt;&lt; (UINT_PTR)hProcess &lt;&lt; ")" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== Объекты ядра Windows и их дескрипторы ===&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;1. File Handle (CreateFile):          &quot; &lt;&lt; (void*)hFile    &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hFile    &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;2. Event Handle (CreateEvent):        &quot; &lt;&lt; (void*)hEvent   &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hEvent   &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;3. Current Process (GetCurrentProcess): &quot; &lt;&lt; (void*)hProcess &lt;&lt; &quot; (UINT_PTR: &quot; &lt;&lt; (UINT_PTR)hProcess &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+
+
 
     if (hFile != INVALID_HANDLE_VALUE) {
         CloseHandle(hFile);
@@ -843,6 +883,7 @@ int main() {
     if (hEvent != NULL) {
         CloseHandle(hEvent);
     }
+
 
     return 0;
 }
@@ -899,14 +940,18 @@ int main() {
             <pre class="code-with-comments"><code>#include &lt;iostream&gt;
 
 int main() {
+    // Переменные a и b хранят сами значения; p будет хранить адрес одной из них.
     int a = 10;
     int b = 20;
+    // Присваиваем p адрес a и меняем a через разыменование *p.
     int* p = &amp;a;
     *p = 30;
+    // Перенаправляем тот же указатель на b; теперь *p обозначает b.
     p = &amp;b;
     *p = 40;
 
-    std::cout &lt;&lt; a &lt;&lt; " " &lt;&lt; b &lt;&lt; std::endl;
+    // Выводим оба значения, чтобы увидеть изменения через указатель.
+    std::cout &lt;&lt; a &lt;&lt; &quot; &quot; &lt;&lt; b &lt;&lt; std::endl;
 
     return 0;
 }
@@ -914,14 +959,18 @@ int main() {
             <pre class="code-no-comments"><code>#include &lt;iostream&gt;
 
 int main() {
+
     int a = 10;
     int b = 20;
+
     int* p = &amp;a;
     *p = 30;
+
     p = &amp;b;
     *p = 40;
 
-    std::cout &lt;&lt; a &lt;&lt; " " &lt;&lt; b &lt;&lt; std::endl;
+
+    std::cout &lt;&lt; a &lt;&lt; &quot; &quot; &lt;&lt; b &lt;&lt; std::endl;
 
     return 0;
 }
@@ -963,10 +1012,14 @@ int main() {
             <pre class="code-with-comments"><code>#include &lt;iostream&gt;
 
 int main() {
-    char str[] = "Hello";
-    const char* p = "Hello";
+    // str — массив из символов вместе с завершающим нулём &#x27;\0&#x27;.
+    char str[] = &quot;Hello&quot;;
+    // p — указатель, который хранит адрес строкового литерала.
+    const char* p = &quot;Hello&quot;;
 
-    std::cout &lt;&lt; sizeof(str) &lt;&lt; " " &lt;&lt; sizeof(p) &lt;&lt; std::endl;
+    // sizeof массива показывает размер всего массива, а sizeof указателя —
+    // размер адреса. Это разные объекты, хотя оба связаны со строкой Hello.
+    std::cout &lt;&lt; sizeof(str) &lt;&lt; &quot; &quot; &lt;&lt; sizeof(p) &lt;&lt; std::endl;
 
     return 0;
 }
@@ -974,10 +1027,14 @@ int main() {
             <pre class="code-no-comments"><code>#include &lt;iostream&gt;
 
 int main() {
-    char str[] = "Hello";
-    const char* p = "Hello";
 
-    std::cout &lt;&lt; sizeof(str) &lt;&lt; " " &lt;&lt; sizeof(p) &lt;&lt; std::endl;
+    char str[] = &quot;Hello&quot;;
+
+    const char* p = &quot;Hello&quot;;
+
+
+
+    std::cout &lt;&lt; sizeof(str) &lt;&lt; &quot; &quot; &lt;&lt; sizeof(p) &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1032,23 +1089,27 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    int price = 350;        // Цена товара в рублях
-    int money = 500;        // Купюра покупателя
-    int change = money - price; // Сдача
+    // Исходные данные примера: цена и сумма, которую передал покупатель.
+    int price = 350;
+    int money = 500;
+    // Сдача находится обычным вычитанием целых рублей.
+    int change = money - price;
 
-    double discount = 0.15; // Скидка 15%
-    double discountedPrice = price * (1.0 - discount); // Цена со скидкой
+    // Дробь 0.15 соответствует скидке 15%; цену умножаем на оставшиеся 85%.
+    double discount = 0.15;
+    double discountedPrice = price * (1.0 - discount);
 
-    std::cout &lt;&lt; "Цена товара:          " &lt;&lt; price &lt;&lt; " руб." &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Купюра покупателя:    " &lt;&lt; money &lt;&lt; " руб." &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Сдача:                " &lt;&lt; change &lt;&lt; " руб." &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Цена товара:          &quot; &lt;&lt; price &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Купюра покупателя:    &quot; &lt;&lt; money &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Сдача:                &quot; &lt;&lt; change &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
 
+    // Для денежных значений показываем ровно два знака после точки.
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(2);
-    std::cout &lt;&lt; "Скидка:               " &lt;&lt; (discount * 100.0) &lt;&lt; "%" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Цена со скидкой:      " &lt;&lt; discountedPrice &lt;&lt; " руб." &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Скидка:               &quot; &lt;&lt; (discount * 100.0) &lt;&lt; &quot;%&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Цена со скидкой:      &quot; &lt;&lt; discountedPrice &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1058,23 +1119,27 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
+
 
     int price = 350;
     int money = 500;
+
     int change = money - price;
+
 
     double discount = 0.15;
     double discountedPrice = price * (1.0 - discount);
 
-    std::cout &lt;&lt; "Цена товара:          " &lt;&lt; price &lt;&lt; " руб." &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Купюра покупателя:    " &lt;&lt; money &lt;&lt; " руб." &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Сдача:                " &lt;&lt; change &lt;&lt; " руб." &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Цена товара:          &quot; &lt;&lt; price &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Купюра покупателя:    &quot; &lt;&lt; money &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Сдача:                &quot; &lt;&lt; change &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
+
 
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(2);
-    std::cout &lt;&lt; "Скидка:               " &lt;&lt; (discount * 100.0) &lt;&lt; "%" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Цена со скидкой:      " &lt;&lt; discountedPrice &lt;&lt; " руб." &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Скидка:               &quot; &lt;&lt; (discount * 100.0) &lt;&lt; &quot;%&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Цена со скидкой:      &quot; &lt;&lt; discountedPrice &lt;&lt; &quot; руб.&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1122,19 +1187,20 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
     int a = 7;
     int b = 3;
 
-    // Вариант 1: Целочисленное деление
+    // Вариант 1: оба операнда — int, поэтому дробная часть отбрасывается.
     int resInt = a / b;
-    std::cout &lt;&lt; "1. Целочисленное деление (a / b): " &lt;&lt; resInt &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;1. Целочисленное деление (a / b): &quot; &lt;&lt; resInt &lt;&lt; std::endl;
 
-    // Вариант 2: Явное приведение типов к double и округление до 3 знаков
+    // Вариант 2: переводим числитель в double до деления, чтобы получить
+    // дробный результат; setprecision ниже ограничит показ тремя знаками.
     double resDouble = static_cast&lt;double&gt;(a) / b;
-    std::cout &lt;&lt; "2. Деление с явным приведением к double (3 знака): ";
+    std::cout &lt;&lt; &quot;2. Деление с явным приведением к double (3 знака): &quot;;
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(3) &lt;&lt; resDouble &lt;&lt; std::endl;
 
     return 0;
@@ -1145,17 +1211,20 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
     int a = 7;
     int b = 3;
 
+
     int resInt = a / b;
-    std::cout &lt;&lt; "1. Целочисленное деление (a / b): " &lt;&lt; resInt &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;1. Целочисленное деление (a / b): &quot; &lt;&lt; resInt &lt;&lt; std::endl;
+
+
 
     double resDouble = static_cast&lt;double&gt;(a) / b;
-    std::cout &lt;&lt; "2. Деление с явным приведением к double (3 знака): ";
+    std::cout &lt;&lt; &quot;2. Деление с явным приведением к double (3 знака): &quot;;
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(3) &lt;&lt; resDouble &lt;&lt; std::endl;
 
     return 0;
@@ -1202,22 +1271,26 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "Введите строку текста и нажмите [Enter]: ";
+    std::cout &lt;&lt; &quot;Введите строку текста и нажмите [Enter]: &quot;;
 
+    // getchar возвращает int, чтобы можно было представить все значения char
+    // и отдельное служебное значение EOF.
     int ch;
     int spaceCount = 0;
 
-    // Считываем символы по одному до переноса строки '\n' или конца потока EOF
-    while ((ch = getchar()) != '\n' &amp;&amp; ch != EOF) {
-        if (ch == ' ') {
+    // Читаем строку посимвольно. Цикл останавливается на Enter (&#x27;\n&#x27;) либо
+    // если поток закончился (EOF); завершающий перенос строки не учитывается.
+    while ((ch = getchar()) != &#x27;\n&#x27; &amp;&amp; ch != EOF) {
+        if (ch == &#x27; &#x27;) {
+            // Увеличиваем счётчик только для обычного пробела.
             spaceCount++;
         }
     }
 
-    std::cout &lt;&lt; "Количество введенных пробелов: " &lt;&lt; spaceCount &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Количество введенных пробелов: &quot; &lt;&lt; spaceCount &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1227,21 +1300,26 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "Введите строку текста и нажмите [Enter]: ";
+    std::cout &lt;&lt; &quot;Введите строку текста и нажмите [Enter]: &quot;;
+
+
 
     int ch;
     int spaceCount = 0;
 
-    while ((ch = getchar()) != '\n' &amp;&amp; ch != EOF) {
-        if (ch == ' ') {
+
+
+    while ((ch = getchar()) != &#x27;\n&#x27; &amp;&amp; ch != EOF) {
+        if (ch == &#x27; &#x27;) {
+
             spaceCount++;
         }
     }
 
-    std::cout &lt;&lt; "Количество введенных пробелов: " &lt;&lt; spaceCount &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Количество введенных пробелов: &quot; &lt;&lt; spaceCount &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1290,23 +1368,23 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    // Исходная строка с запасом памяти для добавления числа
-    char clientStr[128] = "Клиент №";
+    // Массив должен вмещать исходный текст, десятичную запись числа и завершающий нулевой байт C-строки.
+    char clientStr[128] = &quot;Клиент №&quot;;
     int ID = 245;
 
-    // Символьный массив для записи числа
+    // Временный буфер принимает результат преобразования int в символы.
     char idStr[32];
 
-    // Переводим число ID в символьный массив с помощью sprintf
-    sprintf(idStr, "%d", ID);
+    // sprintf записывает цифры и завершающий &#x27;\0&#x27;; размер idStr выбран с запасом для int.
+    sprintf(idStr, &quot;%d&quot;, ID);
 
-    // Добавляем символьный массив в конец исходной строки
+    // strcat находит конец clientStr и дописывает туда idStr вместе с новым завершающим &#x27;\0&#x27;.
     strcat(clientStr, idStr);
 
-    // Выводим полученную строку: "Клиент №245"
+    // Выводим полученную строку: &quot;Клиент №245&quot;
     std::cout &lt;&lt; clientStr &lt;&lt; std::endl;
 
     return 0;
@@ -1319,17 +1397,22 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    char clientStr[128] = "Клиент №";
+
+    char clientStr[128] = &quot;Клиент №&quot;;
     int ID = 245;
+
 
     char idStr[32];
 
-    sprintf(idStr, "%d", ID);
+
+    sprintf(idStr, &quot;%d&quot;, ID);
+
 
     strcat(clientStr, idStr);
+
 
     std::cout &lt;&lt; clientStr &lt;&lt; std::endl;
 
@@ -1377,43 +1460,44 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    // Исходная переменная объявлена const — её НИКТО не меняет
-    const char clientStr[] = "Клиент";
+    // Исходный массив остаётся неизменным: все операции ниже собирают новую строку result.
+    const char clientStr[] = &quot;Клиент&quot;;
     int ID = 245;
 
-    // Число -&gt; строка
+    // Сначала преобразуем число в отдельную C-строку, чтобы присоединить его после перестановки букв.
     char idStr[32];
-    sprintf(idStr, "%d", ID);
+    sprintf(idStr, &quot;%d&quot;, ID);
 
-    // Буква 'н' (в UTF-8 это два байта)
-    const char letterN[] = "н";
+    // В UTF-8 кириллическая «н» занимает два байта; strstr и strlen работают с байтами.
+    const char letterN[] = &quot;н&quot;;
 
-    // НОВАЯ строка-результат, исходную переменную не трогаем
-    char result[128] = "";
+    // Буфера достаточно для исходного слова, перенесённой буквы, цифр и завершающего нулевого байта.
+    char result[128] = &quot;&quot;;
 
-    // 1. Кладём букву 'н' в НАЧАЛО результата
+    // Сначала добавляем искомую букву в начало новой строки.
     strcat(result, letterN);
 
-    // 2. Ищем букву 'н' в исходном слове
+    // strstr возвращает адрес первого совпадения; если буквы нет, остаётся исходное содержимое result.
     const char* posN = strstr(clientStr, letterN);
     if (posN != nullptr) {
-        int before = (int)(posN - clientStr);      // байт до буквы 'н'
+        // Разность указателей даёт число байтов перед найденной буквой, а не число Unicode-символов.
+        int before = (int)(posN - clientStr);
 
-        // 3. Копируем начало слова ("Клие") — уже без буквы 'н'
+        // Копируем часть перед «н», поэтому в исходной позиции буква повторно не появится.
         strncat(result, clientStr, before);
 
-        // 4. Копируем остаток после буквы 'н' ("т")
+        // posN сдвигается на длину UTF-8-последовательности «н», и дописывается оставшаяся часть слова.
         strcat(result, posN + strlen(letterN));
     }
 
-    // 5. Приклеиваем число
+    // Число добавляется в конце уже переставленного слова.
     strcat(result, idStr);
 
-    std::cout &lt;&lt; "Исходная строка (не изменена): " &lt;&lt; clientStr &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Результат:                     " &lt;&lt; result &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Исходная строка (не изменена): &quot; &lt;&lt; clientStr &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Результат:                     &quot; &lt;&lt; result &lt;&lt; std::endl;
 
     return 0;
 }
@@ -1425,34 +1509,44 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    const char clientStr[] = "Клиент";
+
+    const char clientStr[] = &quot;Клиент&quot;;
     int ID = 245;
 
+
     char idStr[32];
-    sprintf(idStr, "%d", ID);
+    sprintf(idStr, &quot;%d&quot;, ID);
 
-    const char letterN[] = "н";
 
-    char result[128] = "";
+    const char letterN[] = &quot;н&quot;;
+
+
+    char result[128] = &quot;&quot;;
+
 
     strcat(result, letterN);
 
+
     const char* posN = strstr(clientStr, letterN);
     if (posN != nullptr) {
+
         int before = (int)(posN - clientStr);
 
+
         strncat(result, clientStr, before);
+
 
         strcat(result, posN + strlen(letterN));
     }
 
+
     strcat(result, idStr);
 
-    std::cout &lt;&lt; "Исходная строка (не изменена): " &lt;&lt; clientStr &lt;&lt; std::endl;
-    std::cout &lt;&lt; "Результат:                     " &lt;&lt; result &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Исходная строка (не изменена): &quot; &lt;&lt; clientStr &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Результат:                     &quot; &lt;&lt; result &lt;&lt; std::endl;
 
     return 0;
 }

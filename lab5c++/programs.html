@@ -66,7 +66,7 @@
 
 const DWORD FILE_SIZE_10MB = 10 * 1024 * 1024; // 10 МБ
 
-// Создание тестового файла на 10 МБ со случайными символами
+// Создаёт одинаковый по содержимому тестовый файл; фиксированный seed делает набор букв повторяемым.
 bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
     HANDLE hFile = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return false;
@@ -90,7 +90,7 @@ bool GenerateRandomFile(const wchar_t* path, DWORD sizeBytes) {
     return true;
 }
 
-// Замер времени чтения через QueryPerformanceCounter
+// Читает файл целыми блоками и возвращает длительность; -1 означает ошибку открытия или чтения.
 double BenchmarkReading(const wchar_t* path, DWORD flags, void* buffer, DWORD readChunkSize) {
     HANDLE hFile = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, flags, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return -1.0;
@@ -139,7 +139,7 @@ int main() {
     }
     std::wcout &lt;&lt; L&quot;Логический сектор тома: &quot; &lt;&lt; sectorSize &lt;&lt; L&quot; байт.&quot; &lt;&lt; std::endl;
 
-    // 2. Демонстрация ошибки ERROR_INVALID_PARAMETER (код 87)
+    // 2. Намеренно нарушаем условия небуферизированного чтения: стековый адрес и длина 1000 не гарантируют выравнивание.
     std::wcout &lt;&lt; L&quot;\n2. Попытка чтения в невыровненный буфер (char unalignedBuf[1000])...&quot; &lt;&lt; std::endl;
     HANDLE hDirect = CreateFileW(testFile, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                  FILE_FLAG_NO_BUFFERING, NULL);
@@ -158,7 +158,7 @@ int main() {
         CloseHandle(hDirect);
     }
 
-    // 3. Буфер VirtualAlloc выравнивается по размеру страницы.
+    // 3. VirtualAlloc возвращает выровненный адрес; дополнительно проверяем кратность размеру сектора данного тома.
     std::wcout &lt;&lt; L&quot;\n3. Выделение выровненного буфера через VirtualAlloc (64 КБ)...&quot; &lt;&lt; std::endl;
     const DWORD alignedChunkSize = 64 * 1024; // 64 КБ (кратно 4096)
     if (alignedChunkSize % sectorSize != 0 || FILE_SIZE_10MB % sectorSize != 0) {
@@ -179,14 +179,14 @@ int main() {
         return 1;
     }
 
-    // 4. Сравнение скорости чтения с кэшированием и без кэширования
+    // 4. Одинаковый файл читается сначала через системный кэш, затем с FILE_FLAG_NO_BUFFERING.
     std::wcout &lt;&lt; L&quot;\n4. Сравнение производительности чтения 10 МБ (QueryPerformanceCounter):&quot; &lt;&lt; std::endl;
 
-    // Тест А: Со стандартным кэшированием ОС (FILE_ATTRIBUTE_NORMAL)
+    // Тест A использует обычный ввод-вывод; блок и буфер остаются выровненными и в этом режиме.
     double timeCached = BenchmarkReading(testFile, FILE_ATTRIBUTE_NORMAL, alignedBuffer, alignedChunkSize);
     std::wcout &lt;&lt; L&quot;   А) Стандартное чтение (с системным кэшем):  &quot; &lt;&lt; timeCached &lt;&lt; L&quot; мс&quot; &lt;&lt; std::endl;
 
-    // Тест Б: Небуферизированный ввод-вывод (FILE_FLAG_NO_BUFFERING)
+    // Тест Б минует системный файловый кэш; результат всё равно зависит от устройства и прогретого кэша диска.
     double timeDirect = BenchmarkReading(testFile, FILE_FLAG_NO_BUFFERING, alignedBuffer, alignedChunkSize);
     std::wcout &lt;&lt; L&quot;   Б) Прямое чтение (без промежуточного кэша): &quot; &lt;&lt; timeDirect &lt;&lt; L&quot; мс&quot; &lt;&lt; std::endl;
     std::wcout &lt;&lt; L&quot;Кэшированный тест выполнялся первым; время зависит от кэша. -1 означает ошибку чтения.&quot; &lt;&lt; std::endl;
@@ -345,7 +345,7 @@ int main() {
 const DWORD FILE_SIZE_16MB = 16 * 1024 * 1024; // 16 МБ
 const int NUM_OPERATIONS = 10000;              // 10 000 случайных модификаций
 
-// Создание 16 МБ бинарного файла последовательности int
+// Создаёт файл с известной последовательностью int, чтобы каждый запуск сравнивал одну и ту же исходную базу.
 bool CreateDbBinaryFile(const wchar_t* path) {
     HANDLE hFile = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return false;
@@ -382,7 +382,7 @@ int main() {
     std::wcout &lt;&lt; L&quot;1. Создание бинарного файла 16 МБ с массивом целых чисел (int)...&quot; &lt;&lt; std::endl;
     if (!CreateDbBinaryFile(dbFile)) { std::wcout &lt;&lt; L&quot;Ошибка создания файла.\n&quot;; return 1; }
 
-    // Генерация массива случайных индексов для честного сравнения одинаковых обращений
+    // Список индексов готовится один раз и переиспользуется обоими режимами, поэтому обращения совпадают.
     std::mt19937 rng(1337);
     DWORD totalIntCount = FILE_SIZE_16MB / sizeof(int);
     std::vector&lt;DWORD&gt; randomIndices(NUM_OPERATIONS);
@@ -394,7 +394,7 @@ int main() {
     QueryPerformanceFrequency(&amp;freq);
 
     // ==============================================================
-    // РЕЖИМ А: СТАНДАРТНЫЙ I/O (SetFilePointerEx + ReadFile / WriteFile)
+    // Режим A на каждой итерации перемещает указатель файла, читает int, увеличивает его и записывает обратно.
     // ==============================================================
     std::wcout &lt;&lt; L&quot;\n2. Запуск Режима А (Стандартный I/O со системным кэшем): 10 000 операций...&quot; &lt;&lt; std::endl;
     HANDLE hFileA = CreateFileW(dbFile, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -413,7 +413,8 @@ int main() {
             std::wcout &lt;&lt; L&quot;Ошибка чтения в режиме А.\n&quot;; CloseHandle(hFileA); return 1;
         }
 
-        value += 1; // Модификация записи
+        // Изменяем прочитанное число; перед каждым чтением и записью указатель ставится на тот же offset.
+        value += 1;
 
         DWORD bytesWritten = 0;
         if (!SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN) ||
@@ -429,7 +430,7 @@ int main() {
     if (!CreateDbBinaryFile(dbFile)) { std::wcout &lt;&lt; L&quot;Ошибка восстановления исходного файла.\n&quot;; return 1; }
 
     // ==============================================================
-    // РЕЖИМ Б: СКОЛЬЗЯЩЕЕ ОКНО MapViewOfFile + UnmapViewOfFile (TLB FLUSH)
+    // Режим B отображает окно вокруг выбранного int, меняет значение по адресу и снимает окно.
     // ==============================================================
     std::wcout &lt;&lt; L&quot;\n3. Запуск Режима Б (Ручное проецирование с UnmapViewOfFile): 10 000 операций...&quot; &lt;&lt; std::endl;
     SYSTEM_INFO si;
@@ -451,11 +452,11 @@ int main() {
     for (int i = 0; i &lt; NUM_OPERATIONS; ++i) {
         LONGLONG byteOffset = (LONGLONG)randomIndices[i] * sizeof(int);
 
-        // Граница окна кратна и гранулярности отображения Windows.
+        // Выравниваем начало окна вниз; смещение внутри окна затем указывает нужный элемент int.
         DWORD alignedOffsetLow = (DWORD)((byteOffset / windowSize) * windowSize);
         DWORD offsetWithinWindow = (DWORD)(byteOffset % windowSize);
 
-        // Проецирование участка файла
+        // MapViewOfFile получает смещение, кратное гранулярности, а окно содержит адресованное значение.
         char* pView = static_cast&lt;char*&gt;(MapViewOfFile(hMappingB, FILE_MAP_ALL_ACCESS, 0, alignedOffsetLow, windowSize));
         if (!pView) {
             std::wcout &lt;&lt; L&quot;Ошибка MapViewOfFile: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
@@ -476,6 +477,7 @@ int main() {
     double timeModeB = static_cast&lt;double&gt;(end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
     std::wcout &lt;&lt; L&quot;   -&gt; Время выполнения Режима Б: &quot; &lt;&lt; timeModeB &lt;&lt; L&quot; мс&quot; &lt;&lt; std::endl;
 
+    // Таймер охватывает всю работу режима; отдельный аппаратный расход TLB по этим замерам не выделяется.
     std::wcout &lt;&lt; L&quot;\nИзмерено суммарное время, а не отдельно стоимость TLB flush.&quot; &lt;&lt; std::endl;
     std::wcout &lt;&lt; L&quot;На результат влияют системные вызовы, отображения, обращения к страницам и кэш.&quot; &lt;&lt; std::endl;
 
@@ -559,6 +561,7 @@ int main() {
             std::wcout &lt;&lt; L&quot;Ошибка чтения в режиме А.\n&quot;; CloseHandle(hFileA); return 1;
         }
 
+
         value += 1;
 
         DWORD bytesWritten = 0;
@@ -622,6 +625,7 @@ int main() {
     double timeModeB = static_cast&lt;double&gt;(end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
     std::wcout &lt;&lt; L&quot;   -&gt; Время выполнения Режима Б: &quot; &lt;&lt; timeModeB &lt;&lt; L&quot; мс&quot; &lt;&lt; std::endl;
 
+
     std::wcout &lt;&lt; L&quot;\nИзмерено суммарное время, а не отдельно стоимость TLB flush.&quot; &lt;&lt; std::endl;
     std::wcout &lt;&lt; L&quot;На результат влияют системные вызовы, отображения, обращения к страницам и кэш.&quot; &lt;&lt; std::endl;
 
@@ -638,14 +642,14 @@ int main() {
 
     std::cout &lt;&lt; &quot;=== ПРАКТИКА №3: ВЫДЕЛЕНИЕ ПАМЯТИ НАПРЯМУЮ У ЯДРА WINDOWS (VirtualAlloc) ===&quot; &lt;&lt; std::endl;
 
-    // 1. Запрос размера массива у пользователя
+    // 1. Просим количество элементов; при неверном вводе или нуле используем безопасное значение по умолчанию.
     size_t count = 10000;
     std::cout &lt;&lt; &quot;Введите размер массива целых чисел (по умолчанию 10000): &quot;;
     if (!(std::cin &gt;&gt; count) || count == 0) {
         count = 10000;
     }
 
-    // Квадрат индекса должен помещаться в int, а размер — в size_t.
+    // Ограничиваем индекс так, чтобы i*i помещалось в int, а умножение на sizeof(int) не переполняло size_t.
     if (count &gt; 46341 || count &gt; (std::numeric_limits&lt;size_t&gt;::max)() / sizeof(int)) {
         std::cout &lt;&lt; &quot;Слишком большой размер; допустимо не более 46341 элемента.&quot; &lt;&lt; std::endl;
         return 1;
@@ -655,7 +659,7 @@ int main() {
     std::cout &lt;&lt; &quot;Запрошено элементов: &quot; &lt;&lt; count
               &lt;&lt; &quot; (&quot; &lt;&lt; sizeInBytes &lt;&lt; &quot; байт / ~&quot; &lt;&lt; (sizeInBytes / 1024) &lt;&lt; &quot; КБ)&quot; &lt;&lt; std::endl;
 
-    // 2. Выделение страниц виртуальной памяти напрямую у ядра Windows через VirtualAlloc
+    // 2. MEM_RESERVE резервирует диапазон адресов, MEM_COMMIT делает страницы доступными для чтения и записи.
     int* pArray = static_cast&lt;int*&gt;(VirtualAlloc(
         NULL,                   // Ядро само выбирает базовый адрес в адресном пространстве
         sizeInBytes,            // Объем выделяемой памяти в байтах
@@ -670,18 +674,18 @@ int main() {
 
     std::cout &lt;&lt; &quot;Память успешно выделена ядром по адресу: &quot; &lt;&lt; static_cast&lt;void*&gt;(pArray) &lt;&lt; std::endl;
 
-    // 3. Заполнение массива квадратами индексов: arr[i] = i * i
+    // 3. Записываем значение в каждый элемент уже выделенного диапазона; начальный индекс даёт квадрат ноль.
     for (size_t i = 0; i &lt; count; ++i) {
         pArray[i] = static_cast&lt;int&gt;(i * i);
     }
 
-    // 4. Вывод первых 10 элементов массива на экран
+    // 4. Показываем не весь массив, а максимум 10 значений, чтобы объём вывода не зависел от count.
     std::cout &lt;&lt; &quot;\nПервые 10 элементов массива (квадраты индексов):&quot; &lt;&lt; std::endl;
     for (size_t i = 0; i &lt; 10 &amp;&amp; i &lt; count; ++i) {
         std::cout &lt;&lt; &quot;  pArray[&quot; &lt;&lt; i &lt;&lt; &quot;] = &quot; &lt;&lt; pArray[i] &lt;&lt; std::endl;
     }
 
-    // 5. Освобождение памяти напрямую ядру ОС через VirtualFree
+    // 5. MEM_RELEASE освобождает весь зарезервированный диапазон; для этого режима размер обязан быть нулём.
     BOOL freeSuccess = VirtualFree(
         pArray,         // Базовый адрес освобождаемого блока
         0,              // Для MEM_RELEASE размер обязан быть равен 0

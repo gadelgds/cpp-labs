@@ -10,6 +10,7 @@
 
 // Меняет состояние одной привилегии. Код 1300 тоже означает неуспех.
 DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
+    // AdjustTokenPrivileges может вернуть успех, хотя токен не содержит привилегию; проверяем второй код отдельно.
     TOKEN_PRIVILEGES requested = {};
     requested.PrivilegeCount = 1;
     requested.Privileges[0].Luid = luid;
@@ -21,6 +22,7 @@ DWORD SetPrivilege(HANDLE token, LUID luid, DWORD attributes) {
 
 // Получает исходные атрибуты привилегии, чтобы восстановить их в конце.
 bool FindPrivilege(HANDLE token, LUID luid, bool& found, DWORD& attributes) {
+    // Первый запрос узнаёт нужный размер буфера, второй получает список привилегий токена.
     DWORD bytes = 0;
     GetTokenInformation(token, TokenPrivileges, nullptr, 0, &bytes);
     if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) return false;
@@ -41,6 +43,7 @@ bool FindPrivilege(HANDLE token, LUID luid, bool& found, DWORD& attributes) {
 
 // Повторно открывает тестовый процесс: права проверяются по его DACL.
 bool TryOpen(DWORD pid, const wchar_t* label) {
+    // Проверяется доступ только к дочернему тестовому процессу, созданному этой программой.
     HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!process) {
         std::wcout << label << L": отказ, код " << GetLastError() << L"\n";
@@ -52,7 +55,7 @@ bool TryOpen(DWORD pid, const wchar_t* label) {
 }
 
 int wmain(int argc, wchar_t* argv[]) {
-    // Дочерний экземпляр завершится сразу после ResumeThread.
+    // Запущенный самой программой дочерний экземпляр служит контролируемой целью проверки доступа.
     if (argc == 2 && std::wstring(argv[1]) == L"--child") return 0;
     _setmode(_fileno(stdout), _O_U16TEXT);
     std::wcout << L"=== ПРИВИЛЕГИЯ SeDebugPrivilege ===\n";
@@ -78,7 +81,7 @@ int wmain(int argc, wchar_t* argv[]) {
     std::wcout << (found ? L"Привилегия присутствует в токене.\n" :
                             L"Привилегии нет в токене. Включить её нельзя.\n");
 
-    // Создаём тестовый процесс с пустым DACL; никакие чужие процессы не меняем.
+    // Пустой DACL задаёт тестовую ситуацию; опыт не открывает и не меняет чужие процессы.
     ACL acl = {};
     SECURITY_DESCRIPTOR sd = {};
     if (!InitializeAcl(&acl, sizeof(acl), ACL_REVISION) ||
@@ -107,7 +110,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    // Сначала отключаем привилегию, даже если она была включена при запуске.
+    // Для сопоставления начинаем с выключенной SeDebugPrivilege независимо от исходного флага токена.
     DWORD disableStatus = SetPrivilege(token, luid, 0);
     if (disableStatus != ERROR_SUCCESS && disableStatus != ERROR_NOT_ALL_ASSIGNED)
         std::wcout << L"Не удалось отключить привилегию, код " << disableStatus << L"\n";
@@ -125,7 +128,7 @@ int wmain(int argc, wchar_t* argv[]) {
     else
         std::wcout << L"Сравнение зависит от токена и политики системы; автоматического доказательства нет.\n";
 
-    // Возвращаем первоначальное состояние токена и завершаем наш тестовый процесс.
+    // Восстанавливаем исходные атрибуты привилегии и затем разрешаем тестовому процессу завершиться.
     if (found) {
         DWORD restoreStatus = SetPrivilege(token, luid, original);
         if (restoreStatus != ERROR_SUCCESS)

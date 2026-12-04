@@ -4,18 +4,19 @@
 
 int main() {
     system("chcp 65001 > nul");
+    // Переменная задаётся до запуска потомка: CreateProcess передаст ему снимок окружения родителя.
     if (!SetEnvironmentVariableW(L"STUDENT_ID", L"19045")) {
         std::cout << "Ошибка SetEnvironmentVariableW: " << GetLastError() << std::endl;
         return 1;
     }
-    // Создаём наследуемый настоящий дескриптор себя для ожидания потомком.
+    // Потомок будет ждать этот дублированный дескриптор процесса; TRUE разрешает наследование при CreateProcess.
     HANDLE selfForChild = nullptr;
     if (!DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(),
                          &selfForChild, SYNCHRONIZE, TRUE, 0)) {
         std::cout << "Ошибка DuplicateHandle: " << GetLastError() << std::endl;
         return 1;
     }
-    // Явный путь к Child.exe рядом с Parent.exe, независимо от рабочего каталога.
+    // Получаем путь именно к Parent.exe и собираем путь к Child.exe в той же папке.
     wchar_t path[32768];
     DWORD n = GetModuleFileNameW(nullptr, path, 32768);
     if (!n || n >= 32768) { CloseHandle(selfForChild); return 1; }
@@ -23,11 +24,13 @@ int main() {
     size_t slash = childPath.find_last_of(L"\\/");
     if (slash == std::wstring::npos) { CloseHandle(selfForChild); return 1; }
     childPath = childPath.substr(0, slash + 1) + L"Child.exe";
+    // Кавычки защищают путь с пробелами, а число передаёт потомку унаследованный дескриптор.
     std::wstring command = L"\"" + childPath + L"\" " +
                            std::to_wstring(reinterpret_cast<UINT_PTR>(selfForChild));
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
+    // lpEnvironment=nullptr наследует текущее окружение; bInheritHandles=TRUE передаёт выбранный HANDLE.
     BOOL ok = CreateProcessW(childPath.c_str(), &command[0], nullptr, nullptr, TRUE, 0,
                              nullptr, nullptr, &si, &pi);
     DWORD createError = ok ? ERROR_SUCCESS : GetLastError();
@@ -37,7 +40,7 @@ int main() {
         return 1;
     }
     std::cout << "Parent: создан Child.exe, PID=" << pi.dwProcessId << std::endl;
-    // Изменяем только собственный блок окружения; потомок уже получил копию.
+    // После запуска меняется только окружение родителя: уже созданный потомок продолжает видеть прежнюю копию.
     bool changed = SetEnvironmentVariableW(L"STUDENT_ID", L"99999") != FALSE;
     if (changed) std::cout << "Parent: STUDENT_ID изменён на 99999, завершаюсь." << std::endl;
     else std::cout << "Ошибка изменения переменной: " << GetLastError() << std::endl;

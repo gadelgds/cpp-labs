@@ -237,18 +237,19 @@ int main() {
 
 int main() {
     system(&quot;chcp 65001 &gt; nul&quot;);
+    // Переменная задаётся до запуска потомка: CreateProcess передаст ему снимок окружения родителя.
     if (!SetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, L&quot;19045&quot;)) {
         std::cout &lt;&lt; &quot;Ошибка SetEnvironmentVariableW: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
     }
-    // Создаём наследуемый настоящий дескриптор себя для ожидания потомком.
+    // Потомок будет ждать этот дублированный дескриптор процесса; TRUE разрешает наследование при CreateProcess.
     HANDLE selfForChild = nullptr;
     if (!DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(),
                          &amp;selfForChild, SYNCHRONIZE, TRUE, 0)) {
         std::cout &lt;&lt; &quot;Ошибка DuplicateHandle: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
     }
-    // Явный путь к Child.exe рядом с Parent.exe, независимо от рабочего каталога.
+    // Получаем путь именно к Parent.exe и собираем путь к Child.exe в той же папке.
     wchar_t path[32768];
     DWORD n = GetModuleFileNameW(nullptr, path, 32768);
     if (!n || n &gt;= 32768) { CloseHandle(selfForChild); return 1; }
@@ -256,11 +257,13 @@ int main() {
     size_t slash = childPath.find_last_of(L&quot;\\/&quot;);
     if (slash == std::wstring::npos) { CloseHandle(selfForChild); return 1; }
     childPath = childPath.substr(0, slash + 1) + L&quot;Child.exe&quot;;
+    // Кавычки защищают путь с пробелами, а число передаёт потомку унаследованный дескриптор.
     std::wstring command = L&quot;\&quot;&quot; + childPath + L&quot;\&quot; &quot; +
                            std::to_wstring(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild));
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
+    // lpEnvironment=nullptr наследует текущее окружение; bInheritHandles=TRUE передаёт выбранный HANDLE.
     BOOL ok = CreateProcessW(childPath.c_str(), &amp;command[0], nullptr, nullptr, TRUE, 0,
                              nullptr, nullptr, &amp;si, &amp;pi);
     DWORD createError = ok ? ERROR_SUCCESS : GetLastError();
@@ -270,7 +273,7 @@ int main() {
         return 1;
     }
     std::cout &lt;&lt; &quot;Parent: создан Child.exe, PID=&quot; &lt;&lt; pi.dwProcessId &lt;&lt; std::endl;
-    // Изменяем только собственный блок окружения; потомок уже получил копию.
+    // После запуска меняется только окружение родителя: уже созданный потомок продолжает видеть прежнюю копию.
     bool changed = SetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, L&quot;99999&quot;) != FALSE;
     if (changed) std::cout &lt;&lt; &quot;Parent: STUDENT_ID изменён на 99999, завершаюсь.&quot; &lt;&lt; std::endl;
     else std::cout &lt;&lt; &quot;Ошибка изменения переменной: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
@@ -284,6 +287,7 @@ int main() {
 
 int main() {
     system(&quot;chcp 65001 &gt; nul&quot;);
+
     if (!SetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, L&quot;19045&quot;)) {
         std::cout &lt;&lt; &quot;Ошибка SetEnvironmentVariableW: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
@@ -303,11 +307,13 @@ int main() {
     size_t slash = childPath.find_last_of(L&quot;\\/&quot;);
     if (slash == std::wstring::npos) { CloseHandle(selfForChild); return 1; }
     childPath = childPath.substr(0, slash + 1) + L&quot;Child.exe&quot;;
+
     std::wstring command = L&quot;\&quot;&quot; + childPath + L&quot;\&quot; &quot; +
                            std::to_wstring(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild));
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
+
     BOOL ok = CreateProcessW(childPath.c_str(), &amp;command[0], nullptr, nullptr, TRUE, 0,
                              nullptr, nullptr, &amp;si, &amp;pi);
     DWORD createError = ok ? ERROR_SUCCESS : GetLastError();
@@ -331,14 +337,16 @@ int main() {
 
 int wmain(int argc, wchar_t* argv[]) {
     system(&quot;chcp 65001 &gt; nul&quot;);
+    // Родитель передаёт ровно один аргумент — числовое представление унаследованного HANDLE.
     if (argc != 2) {
         std::cout &lt;&lt; &quot;Запустите Child.exe через Parent.exe.&quot; &lt;&lt; std::endl;
         return 1;
     }
-    // Унаследованный дескриптор становится сигнальным после выхода родителя.
+    // Сначала проверяем преобразование аргумента, чтобы не передать некорректное значение ожиданию Windows.
     wchar_t* end = nullptr;
     unsigned long long number = wcstoull(argv[1], &amp;end, 10);
     if (!end || *end || !number || static_cast&lt;UINT_PTR&gt;(number) != number) return 1;
+    // UINT_PTR гарантированно вмещает адресный размер текущей сборки, после чего значение становится HANDLE.
     HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(number));
     DWORD waitResult = WaitForSingleObject(parent, INFINITE);
     CloseHandle(parent);
@@ -346,12 +354,14 @@ int wmain(int argc, wchar_t* argv[]) {
         std::cout &lt;&lt; &quot;Не удалось дождаться родителя.&quot; &lt;&lt; std::endl;
         return 1;
     }
+    // Читаем переменную только после выхода родителя: так вывод показывает неизменённую копию окружения потомка.
     wchar_t buffer[256] = {};
     DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
     if (len == 0 || len &gt;= 256) {
         std::cout &lt;&lt; &quot;Переменная отсутствует или слишком длинная.&quot; &lt;&lt; std::endl;
         return 1;
     }
+    // Преобразуем Unicode-строку в UTF-8 перед выводом через узкий std::cout.
     char valueUtf8[1024] = {};
     if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8, sizeof(valueUtf8), nullptr, nullptr)) {
         std::cout &lt;&lt; &quot;Ошибка преобразования значения.&quot; &lt;&lt; std::endl;
@@ -368,6 +378,7 @@ int wmain(int argc, wchar_t* argv[]) {
 
 int wmain(int argc, wchar_t* argv[]) {
     system(&quot;chcp 65001 &gt; nul&quot;);
+
     if (argc != 2) {
         std::cout &lt;&lt; &quot;Запустите Child.exe через Parent.exe.&quot; &lt;&lt; std::endl;
         return 1;
@@ -376,6 +387,7 @@ int wmain(int argc, wchar_t* argv[]) {
     wchar_t* end = nullptr;
     unsigned long long number = wcstoull(argv[1], &amp;end, 10);
     if (!end || *end || !number || static_cast&lt;UINT_PTR&gt;(number) != number) return 1;
+
     HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(number));
     DWORD waitResult = WaitForSingleObject(parent, INFINITE);
     CloseHandle(parent);
@@ -383,12 +395,14 @@ int wmain(int argc, wchar_t* argv[]) {
         std::cout &lt;&lt; &quot;Не удалось дождаться родителя.&quot; &lt;&lt; std::endl;
         return 1;
     }
+
     wchar_t buffer[256] = {};
     DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
     if (len == 0 || len &gt;= 256) {
         std::cout &lt;&lt; &quot;Переменная отсутствует или слишком длинная.&quot; &lt;&lt; std::endl;
         return 1;
     }
+
     char valueUtf8[1024] = {};
     if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8, sizeof(valueUtf8), nullptr, nullptr)) {
         std::cout &lt;&lt; &quot;Ошибка преобразования значения.&quot; &lt;&lt; std::endl;

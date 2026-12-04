@@ -154,35 +154,35 @@
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== НАИЗУСТЬ: ЯВНОЕ ПРИВЕДЕНИЕ ТИПОВ ЧЕРЕЗ static_cast ===" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== НАИЗУСТЬ: ЯВНОЕ ПРИВЕДЕНИЕ ТИПОВ ЧЕРЕЗ static_cast ===&quot; &lt;&lt; std::endl;
 
-    // ЧАСТЬ 1: Вычитание int из long с явным приведением к long
+    // Часть 1 показывает целочисленное выражение: int преобразуется к long до вычитания.
     long valLong = 100000L;
     int valInt = 25000;
 
-    // Вычитание с явным приведением static_cast&lt;long&gt;()
+    // Явное приведение фиксирует тип операнда и делает преобразование заметным в коде.
     long resultLong = valLong - static_cast&lt;long&gt;(valInt);
 
-    std::cout &lt;&lt; "\n[Целочисленное вычитание]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная long:                 " &lt;&lt; valLong &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная int:                  " &lt;&lt; valInt &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Результат (long - static_cast&lt;long&gt;(int)): " &lt;&lt; resultLong &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;\n[Целочисленное вычитание]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная long:                 &quot; &lt;&lt; valLong &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная int:                  &quot; &lt;&lt; valInt &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Результат (long - static_cast&lt;long&gt;(int)): &quot; &lt;&lt; resultLong &lt;&lt; std::endl;
 
-    // ЧАСТЬ 2: Вычитание float из double с явным приведением к double
+    // Часть 2 показывает вещественное выражение: float преобразуется к double перед вычислением.
     double valDouble = 125.75;
     float valFloat = 25.25f;
 
-    // Вычитание с явным приведением static_cast&lt;double&gt;()
+    // После приведения результат остаётся double; setprecision ниже задаёт число знаков при выводе.
     double resultDouble = valDouble - static_cast&lt;double&gt;(valFloat);
 
-    std::cout &lt;&lt; "\n[Вещественное вычитание с плавающей точкой]:" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;\n[Вещественное вычитание с плавающей точкой]:&quot; &lt;&lt; std::endl;
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(4);
-    std::cout &lt;&lt; "  Переменная double:               " &lt;&lt; valDouble &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная float:                " &lt;&lt; valFloat &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Результат (double - static_cast&lt;double&gt;(float)): " &lt;&lt; resultDouble &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная double:               &quot; &lt;&lt; valDouble &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная float:                &quot; &lt;&lt; valFloat &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Результат (double - static_cast&lt;double&gt;(float)): &quot; &lt;&lt; resultDouble &lt;&lt; std::endl;
 
     return 0;
 }
@@ -192,31 +192,35 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== НАИЗУСТЬ: ЯВНОЕ ПРИВЕДЕНИЕ ТИПОВ ЧЕРЕЗ static_cast ===" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== НАИЗУСТЬ: ЯВНОЕ ПРИВЕДЕНИЕ ТИПОВ ЧЕРЕЗ static_cast ===&quot; &lt;&lt; std::endl;
+
 
     long valLong = 100000L;
     int valInt = 25000;
 
+
     long resultLong = valLong - static_cast&lt;long&gt;(valInt);
 
-    std::cout &lt;&lt; "\n[Целочисленное вычитание]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная long:                 " &lt;&lt; valLong &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная int:                  " &lt;&lt; valInt &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Результат (long - static_cast&lt;long&gt;(int)): " &lt;&lt; resultLong &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;\n[Целочисленное вычитание]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная long:                 &quot; &lt;&lt; valLong &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная int:                  &quot; &lt;&lt; valInt &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Результат (long - static_cast&lt;long&gt;(int)): &quot; &lt;&lt; resultLong &lt;&lt; std::endl;
+
 
     double valDouble = 125.75;
     float valFloat = 25.25f;
 
+
     double resultDouble = valDouble - static_cast&lt;double&gt;(valFloat);
 
-    std::cout &lt;&lt; "\n[Вещественное вычитание с плавающей точкой]:" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;\n[Вещественное вычитание с плавающей точкой]:&quot; &lt;&lt; std::endl;
     std::cout &lt;&lt; std::fixed &lt;&lt; std::setprecision(4);
-    std::cout &lt;&lt; "  Переменная double:               " &lt;&lt; valDouble &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Переменная float:                " &lt;&lt; valFloat &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Результат (double - static_cast&lt;double&gt;(float)): " &lt;&lt; resultDouble &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная double:               &quot; &lt;&lt; valDouble &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Переменная float:                &quot; &lt;&lt; valFloat &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Результат (double - static_cast&lt;double&gt;(float)): &quot; &lt;&lt; resultDouble &lt;&lt; std::endl;
 
     return 0;
 }
@@ -270,37 +274,37 @@ g++ -std=c++17 -o task1.exe task1_explicit_casting.cpp</div>
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== САМОСТОЯТЕЛЬНО 1: УКАЗАТЕЛИ void* И РАЗМЕРЫ В x64 ===" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== САМОСТОЯТЕЛЬНО 1: УКАЗАТЕЛИ void* И РАЗМЕРЫ В x64 ===&quot; &lt;&lt; std::endl;
 
-    // 1. Создание переменных типов int и long со значениями
+    // Создаём два объекта разного типа: адрес каждого дальше будет храниться в универсальном void*.
     int numInt = 42;
     long numLong = 123456L;
 
-    // 2. Создание независимых универсальных указателей типа void*
+    // void* сохраняет адрес, но сам по себе не хранит сведения о типе объекта по этому адресу.
     void* ptrVoid1 = &amp;numInt;
     void* ptrVoid2 = &amp;numLong;
 
-    // 3. Обратное преобразование указателей void* в исходные типы int* и long*
+    // Перед чтением возвращаем каждому адресу исходный тип указателя; неверный тип привёл бы к ошибке.
     int* ptrInt = static_cast&lt;int*&gt;(ptrVoid1);
     long* ptrLong = static_cast&lt;long*&gt;(ptrVoid2);
 
-    // 4. Извлечение значений из памяти (разыменование) и вывод на экран
-    std::cout &lt;&lt; "\n[Извлеченные значения]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Значение из ptrInt:  " &lt;&lt; *ptrInt &lt;&lt; " (адрес: " &lt;&lt; ptrInt &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Значение из ptrLong: " &lt;&lt; *ptrLong &lt;&lt; " (адрес: " &lt;&lt; ptrLong &lt;&lt; ")" &lt;&lt; std::endl;
+    // Разыменование читает значение объекта по адресу; печатаем и значение, и адрес для сравнения.
+    std::cout &lt;&lt; &quot;\n[Извлеченные значения]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Значение из ptrInt:  &quot; &lt;&lt; *ptrInt &lt;&lt; &quot; (адрес: &quot; &lt;&lt; ptrInt &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Значение из ptrLong: &quot; &lt;&lt; *ptrLong &lt;&lt; &quot; (адрес: &quot; &lt;&lt; ptrLong &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
 
-    // 5. Определение размеров указателей и типов в архитектуре сборки (x64)
-    std::cout &lt;&lt; "\n[Размеры типов и указателей в текущей системе]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Разрядность сборки:    " &lt;&lt; (sizeof(void*) * 8) &lt;&lt; "-бит" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(int):           " &lt;&lt; sizeof(int) &lt;&lt; " байт (" &lt;&lt; sizeof(int) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long):          " &lt;&lt; sizeof(long) &lt;&lt; " байт (" &lt;&lt; sizeof(long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long long):     " &lt;&lt; sizeof(long long) &lt;&lt; " байт (" &lt;&lt; sizeof(long long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(void*):         " &lt;&lt; sizeof(void*) &lt;&lt; " байт (" &lt;&lt; sizeof(void*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(int*):          " &lt;&lt; sizeof(int*) &lt;&lt; " байт (" &lt;&lt; sizeof(int*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long*):         " &lt;&lt; sizeof(long*) &lt;&lt; " байт (" &lt;&lt; sizeof(long*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
+    // sizeof измеряет выбранные типы в текущей сборке; указатели отражают разрядность адресного пространства.
+    std::cout &lt;&lt; &quot;\n[Размеры типов и указателей в текущей системе]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Разрядность сборки:    &quot; &lt;&lt; (sizeof(void*) * 8) &lt;&lt; &quot;-бит&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(int):           &quot; &lt;&lt; sizeof(int) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long):          &quot; &lt;&lt; sizeof(long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long long):     &quot; &lt;&lt; sizeof(long long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(void*):         &quot; &lt;&lt; sizeof(void*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(void*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(int*):          &quot; &lt;&lt; sizeof(int*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long*):         &quot; &lt;&lt; sizeof(long*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -309,32 +313,37 @@ int main() {
 
 int main() {
     #if defined(_WIN32)
-    system("chcp 65001 &gt; nul");
+    system(&quot;chcp 65001 &gt; nul&quot;);
     #endif
 
-    std::cout &lt;&lt; "=== САМОСТОЯТЕЛЬНО 1: УКАЗАТЕЛИ void* И РАЗМЕРЫ В x64 ===" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;=== САМОСТОЯТЕЛЬНО 1: УКАЗАТЕЛИ void* И РАЗМЕРЫ В x64 ===&quot; &lt;&lt; std::endl;
+
 
     int numInt = 42;
     long numLong = 123456L;
 
+
     void* ptrVoid1 = &amp;numInt;
     void* ptrVoid2 = &amp;numLong;
+
 
     int* ptrInt = static_cast&lt;int*&gt;(ptrVoid1);
     long* ptrLong = static_cast&lt;long*&gt;(ptrVoid2);
 
-    std::cout &lt;&lt; "\n[Извлеченные значения]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Значение из ptrInt:  " &lt;&lt; *ptrInt &lt;&lt; " (адрес: " &lt;&lt; ptrInt &lt;&lt; ")" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Значение из ptrLong: " &lt;&lt; *ptrLong &lt;&lt; " (адрес: " &lt;&lt; ptrLong &lt;&lt; ")" &lt;&lt; std::endl;
 
-    std::cout &lt;&lt; "\n[Размеры типов и указателей в текущей системе]:" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  Разрядность сборки:    " &lt;&lt; (sizeof(void*) * 8) &lt;&lt; "-бит" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(int):           " &lt;&lt; sizeof(int) &lt;&lt; " байт (" &lt;&lt; sizeof(int) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long):          " &lt;&lt; sizeof(long) &lt;&lt; " байт (" &lt;&lt; sizeof(long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long long):     " &lt;&lt; sizeof(long long) &lt;&lt; " байт (" &lt;&lt; sizeof(long long) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(void*):         " &lt;&lt; sizeof(void*) &lt;&lt; " байт (" &lt;&lt; sizeof(void*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(int*):          " &lt;&lt; sizeof(int*) &lt;&lt; " байт (" &lt;&lt; sizeof(int*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
-    std::cout &lt;&lt; "  sizeof(long*):         " &lt;&lt; sizeof(long*) &lt;&lt; " байт (" &lt;&lt; sizeof(long*) * 8 &lt;&lt; " бит)" &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;\n[Извлеченные значения]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Значение из ptrInt:  &quot; &lt;&lt; *ptrInt &lt;&lt; &quot; (адрес: &quot; &lt;&lt; ptrInt &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Значение из ptrLong: &quot; &lt;&lt; *ptrLong &lt;&lt; &quot; (адрес: &quot; &lt;&lt; ptrLong &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
+
+
+    std::cout &lt;&lt; &quot;\n[Размеры типов и указателей в текущей системе]:&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  Разрядность сборки:    &quot; &lt;&lt; (sizeof(void*) * 8) &lt;&lt; &quot;-бит&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(int):           &quot; &lt;&lt; sizeof(int) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long):          &quot; &lt;&lt; sizeof(long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long long):     &quot; &lt;&lt; sizeof(long long) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long long) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(void*):         &quot; &lt;&lt; sizeof(void*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(void*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(int*):          &quot; &lt;&lt; sizeof(int*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(int*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;  sizeof(long*):         &quot; &lt;&lt; sizeof(long*) &lt;&lt; &quot; байт (&quot; &lt;&lt; sizeof(long*) * 8 &lt;&lt; &quot; бит)&quot; &lt;&lt; std::endl;
 
     return 0;
 }
@@ -401,7 +410,7 @@ int main() {
 
     const wchar_t* filename = L&quot;mapped_large_test.txt&quot;;
 
-    // 1. Получаем информацию об архитектуре и гранулярности распределения памяти Windows
+    // Windows требует выровнять смещение отображения по Allocation Granularity, а не только по размеру страницы.
     SYSTEM_INFO sysInfo;
     GetSystemInfo(&amp;sysInfo);
     DWORD allocGranularity = sysInfo.dwAllocationGranularity; // Обычно 65536 байт (64 КБ)
@@ -409,7 +418,7 @@ int main() {
     std::cout &lt;&lt; &quot;Системная гранулярность выделения памяти (Allocation Granularity): &quot;
               &lt;&lt; allocGranularity &lt;&lt; &quot; байт (&quot; &lt;&lt; (allocGranularity / 1024) &lt;&lt; &quot; КБ)&quot; &lt;&lt; std::endl;
 
-    // 2. Создаем тестовый файл достаточного размера (например, 256 КБ = 4 * 64 КБ)
+    // Создаём тестовый файл через CREATE_ALWAYS, чтобы повторный запуск начинался с известного состояния.
     HANDLE hFile = CreateFileW(
         filename,
         GENERIC_READ | GENERIC_WRITE,
@@ -425,7 +434,7 @@ int main() {
         return 1;
     }
 
-    // Заполняем файл данными: 4 блока по 64 КБ с уникальными маркерами
+    // Заполняем весь файл точками, затем заменяем участок в целевом блоке узнаваемым текстом.
     const DWORD totalFileSize = 4 * allocGranularity; // 256 КБ
     std::string fillData(totalFileSize, &#x27;.&#x27;);
 
@@ -441,7 +450,7 @@ int main() {
         return 1;
     }
 
-    // 3. Создаем объект проекции файла (File Mapping Object)
+    // Объект проекции связывает файл с виртуальной памятью; PAGE_READONLY запрещает запись через отображение.
     HANDLE hMapping = CreateFileMappingW(
         hFile,
         NULL,
@@ -457,8 +466,7 @@ int main() {
         return 1;
     }
 
-    // 4. Смещение для MapViewOfFile ОБЯЗАНО быть строго кратным allocGranularity!
-    // Демонстрируем расчет смещения:
+    // MapViewOfFile принимает старшие и младшие части смещения отдельно; само смещение должно быть выровнено.
     DWORD offsetLow = (DWORD)(targetOffset &amp; 0xFFFFFFFF);
     DWORD offsetHigh = (DWORD)(((ULONGLONG)targetOffset &gt;&gt; 32) &amp; 0xFFFFFFFF);
     SIZE_T viewSize = 1024; // Отображаем окно размером 1024 байта
@@ -467,7 +475,7 @@ int main() {
     std::cout &lt;&lt; &quot;  Смещение: &quot; &lt;&lt; targetOffset &lt;&lt; &quot; байт (кратно &quot; &lt;&lt; allocGranularity &lt;&lt; &quot;)&quot; &lt;&lt; std::endl;
     std::cout &lt;&lt; &quot;  Размер проецируемого окна: &quot; &lt;&lt; viewSize &lt;&lt; &quot; байт&quot; &lt;&lt; std::endl;
 
-    // 5. Проецируем срез файла в виртуальную память процесса
+    // Отображаем окно ровно с targetOffset; размер окна выбирает, сколько байтов доступно по адресу pView.
     const char* pView = static_cast&lt;const char*&gt;(MapViewOfFile(
         hMapping,
         FILE_MAP_READ,
@@ -481,16 +489,16 @@ int main() {
     } else {
         std::cout &lt;&lt; &quot;  Успешно спроецировано по виртуальному адресу: &quot; &lt;&lt; (void*)pView &lt;&lt; std::endl;
 
-        // Читаем данные из памяти спроецированного окна
+        // pView указывает на начало выбранного окна, поэтому отсюда читаем длину маркера.
         std::string readChunk(pView, secretMessage.length());
         std::cout &lt;&lt; &quot;  Прочитанные данные: \&quot;&quot; &lt;&lt; readChunk &lt;&lt; &quot;\&quot;&quot; &lt;&lt; std::endl;
 
-        // Отмонтируем проекцию
+        // Сначала снимаем представление, иначе область виртуальной памяти остаётся занятой.
         UnmapViewOfFile(pView);
         std::cout &lt;&lt; &quot;Окно проекции успешно размонтировано (UnmapViewOfFile).&quot; &lt;&lt; std::endl;
     }
 
-    // 6. Закрытие дескрипторов
+    // Закрываем объект проекции и файл после того, как представление уже снято.
     CloseHandle(hMapping);
     CloseHandle(hFile);
 
@@ -565,7 +573,6 @@ int main() {
         CloseHandle(hFile);
         return 1;
     }
-
 
 
     DWORD offsetLow = (DWORD)(targetOffset &amp; 0xFFFFFFFF);

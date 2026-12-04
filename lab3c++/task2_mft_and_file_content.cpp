@@ -17,6 +17,7 @@
 
 // Дескрипторы и временный файл освобождаются также при ошибках.
 struct Handle {
+    // RAII-обёртка закрывает открытый дескриптор и на обычном, и на аварийном пути.
     HANDLE value = INVALID_HANDLE_VALUE;
     ~Handle() { if (value != INVALID_HANDLE_VALUE && value != nullptr) CloseHandle(value); }
     Handle() = default;
@@ -24,12 +25,14 @@ struct Handle {
     Handle& operator=(const Handle&) = delete;
 };
 struct TemporaryFile {
+    // Уникальный временный файл удаляется после завершения программы.
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
 // Записываем указанное количество байтов в один и тот же файл.
 bool WriteSize(HANDLE file, DWORD size) {
+    // Оба измерения выполняются над одним файлом: сначала смещаем указатель в начало и задаём новый конец.
     LARGE_INTEGER zero = {};
     if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
     // Текстовый шаблон делает содержимое файла видимым и понятным.
@@ -48,8 +51,10 @@ bool WriteSize(HANDLE file, DWORD size) {
 
 // Печатаем два столбца с содержимым самого файла, считанным через ReadFile.
 bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
+    // Это отдельное чтение содержимого через ReadFile; эти байты не являются байтами записи MFT.
     LARGE_INTEGER zero = {};
     if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
+    // В обычном режиме ограничиваем вывод первыми 256 байтами, --full читает весь файл.
     const DWORD limit = preview ? (std::min)(size, DWORD(256)) : size;
     char buffer[64];
     DWORD offset = 0;
@@ -75,6 +80,7 @@ bool PrintFileContent(HANDLE file, DWORD size, bool preview) {
 // FSCTL возвращает базовую запись MFT; по умолчанию показываем её начало.
 bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size, bool preview) {
+    // Запрашиваем запись MFT файла, а после проверки номера отдельно показываем её байты.
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
     input.FileReferenceNumber.QuadPart = static_cast<LONGLONG>(recordIndex);
     const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
@@ -101,6 +107,7 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
                << size / 1024 << L" КБ)\nНомер записи MFT: " << recordIndex << L"\n";
     std::wcout << L"\nБАЙТЫ ЗАПИСИ MFT: смещение и 16-ричные байты\n"
                << L"| Смещение | Байты записи MFT                                 |\n";
+    // Для записи MFT в кратком режиме видны первые 128 байт; полный режим выводит всю запись.
     DWORD recordLimit = preview ? (std::min)(output->FileRecordLength, DWORD(128)) : output->FileRecordLength;
     for (DWORD offset = 0; offset < recordLimit; offset += 16) {
         std::wcout << L"| " << std::uppercase << std::hex << std::setw(8) << std::setfill(L'0') << offset << L" | ";
@@ -122,6 +129,7 @@ bool PrintSnapshot(HANDLE volume, HANDLE file, DWORD recordSize, ULONGLONG recor
 
 // Без параметров печатается только начало; --full включает полный вывод.
 bool ParseArguments(int argc, wchar_t* argv[], bool& preview, const wchar_t*& folder) {
+    // Аргументы можно передать в любом порядке: один путь и один из режимов --preview/--full.
     preview = true;
     folder = nullptr;
     for (int i = 1; i < argc; ++i) {
@@ -134,6 +142,7 @@ bool ParseArguments(int argc, wchar_t* argv[], bool& preview, const wchar_t*& fo
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+    // Переводим стандартные потоки в Unicode, чтобы корректно печатать русские строки и пути.
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
     bool preview;
@@ -152,6 +161,7 @@ int wmain(int argc, wchar_t* argv[]) {
             std::wcerr << L"Не удалось получить путь к временной папке.\n"; return 1;
         }
     }
+    // Временный файл создаётся автоматически и удалится деструктором TemporaryFile.
     TemporaryFile temp;
     if (!GetTempFileNameW(directory, L"mft", 0, temp.path)) {
         std::wcerr << L"Не удалось создать временный файл: " << GetLastError() << L"\n"; return 1;
@@ -197,6 +207,7 @@ int wmain(int argc, wchar_t* argv[]) {
     constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
     ULONGLONG index = ((static_cast<ULONGLONG>(fileInfo.nFileIndexHigh) << 32) |
                         fileInfo.nFileIndexLow) & INDEX_MASK;
+    // Записываем два размера в один файл, чтобы сравнить снимки одной и той же записи MFT.
     const DWORD sizes[] = {400 * 1024, 2001 * 1024};
     for (DWORD size : sizes) {
         if (!WriteSize(file.value, size)) {

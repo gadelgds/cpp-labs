@@ -8,7 +8,7 @@
 const DWORD FILE_SIZE_16MB = 16 * 1024 * 1024; // 16 МБ
 const int NUM_OPERATIONS = 10000;              // 10 000 случайных модификаций
 
-// Создание 16 МБ бинарного файла последовательности int
+// Создаёт файл с известной последовательностью int, чтобы каждый запуск сравнивал одну и ту же исходную базу.
 bool CreateDbBinaryFile(const wchar_t* path) {
     HANDLE hFile = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return false;
@@ -45,7 +45,7 @@ int main() {
     std::wcout << L"1. Создание бинарного файла 16 МБ с массивом целых чисел (int)..." << std::endl;
     if (!CreateDbBinaryFile(dbFile)) { std::wcout << L"Ошибка создания файла.\n"; return 1; }
 
-    // Генерация массива случайных индексов для честного сравнения одинаковых обращений
+    // Список индексов готовится один раз и переиспользуется обоими режимами, поэтому обращения совпадают.
     std::mt19937 rng(1337);
     DWORD totalIntCount = FILE_SIZE_16MB / sizeof(int);
     std::vector<DWORD> randomIndices(NUM_OPERATIONS);
@@ -57,7 +57,7 @@ int main() {
     QueryPerformanceFrequency(&freq);
 
     // ==============================================================
-    // РЕЖИМ А: СТАНДАРТНЫЙ I/O (SetFilePointerEx + ReadFile / WriteFile)
+    // Режим A на каждой итерации перемещает указатель файла, читает int, увеличивает его и записывает обратно.
     // ==============================================================
     std::wcout << L"\n2. Запуск Режима А (Стандартный I/O со системным кэшем): 10 000 операций..." << std::endl;
     HANDLE hFileA = CreateFileW(dbFile, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -76,7 +76,8 @@ int main() {
             std::wcout << L"Ошибка чтения в режиме А.\n"; CloseHandle(hFileA); return 1;
         }
 
-        value += 1; // Модификация записи
+        // Изменяем прочитанное число; перед каждым чтением и записью указатель ставится на тот же offset.
+        value += 1;
 
         DWORD bytesWritten = 0;
         if (!SetFilePointerEx(hFileA, offset, NULL, FILE_BEGIN) ||
@@ -92,7 +93,7 @@ int main() {
     if (!CreateDbBinaryFile(dbFile)) { std::wcout << L"Ошибка восстановления исходного файла.\n"; return 1; }
 
     // ==============================================================
-    // РЕЖИМ Б: СКОЛЬЗЯЩЕЕ ОКНО MapViewOfFile + UnmapViewOfFile (TLB FLUSH)
+    // Режим B отображает окно вокруг выбранного int, меняет значение по адресу и снимает окно.
     // ==============================================================
     std::wcout << L"\n3. Запуск Режима Б (Ручное проецирование с UnmapViewOfFile): 10 000 операций..." << std::endl;
     SYSTEM_INFO si;
@@ -114,11 +115,11 @@ int main() {
     for (int i = 0; i < NUM_OPERATIONS; ++i) {
         LONGLONG byteOffset = (LONGLONG)randomIndices[i] * sizeof(int);
 
-        // Граница окна кратна и гранулярности отображения Windows.
+        // Выравниваем начало окна вниз; смещение внутри окна затем указывает нужный элемент int.
         DWORD alignedOffsetLow = (DWORD)((byteOffset / windowSize) * windowSize);
         DWORD offsetWithinWindow = (DWORD)(byteOffset % windowSize);
 
-        // Проецирование участка файла
+        // MapViewOfFile получает смещение, кратное гранулярности, а окно содержит адресованное значение.
         char* pView = static_cast<char*>(MapViewOfFile(hMappingB, FILE_MAP_ALL_ACCESS, 0, alignedOffsetLow, windowSize));
         if (!pView) {
             std::wcout << L"Ошибка MapViewOfFile: " << GetLastError() << std::endl;
@@ -139,6 +140,7 @@ int main() {
     double timeModeB = static_cast<double>(end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
     std::wcout << L"   -> Время выполнения Режима Б: " << timeModeB << L" мс" << std::endl;
 
+    // Таймер охватывает всю работу режима; отдельный аппаратный расход TLB по этим замерам не выделяется.
     std::wcout << L"\nИзмерено суммарное время, а не отдельно стоимость TLB flush." << std::endl;
     std::wcout << L"На результат влияют системные вызовы, отображения, обращения к страницам и кэш." << std::endl;
 

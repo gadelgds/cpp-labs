@@ -11,7 +11,7 @@ int main() {
 
     const wchar_t* filename = L"mapped_large_test.txt";
 
-    // 1. Получаем информацию об архитектуре и гранулярности распределения памяти Windows
+    // Windows требует выровнять смещение отображения по Allocation Granularity, а не только по размеру страницы.
     SYSTEM_INFO sysInfo;
     GetSystemInfo(&sysInfo);
     DWORD allocGranularity = sysInfo.dwAllocationGranularity; // Обычно 65536 байт (64 КБ)
@@ -19,7 +19,7 @@ int main() {
     std::cout << "Системная гранулярность выделения памяти (Allocation Granularity): "
               << allocGranularity << " байт (" << (allocGranularity / 1024) << " КБ)" << std::endl;
 
-    // 2. Создаем тестовый файл достаточного размера (например, 256 КБ = 4 * 64 КБ)
+    // Создаём тестовый файл через CREATE_ALWAYS, чтобы повторный запуск начинался с известного состояния.
     HANDLE hFile = CreateFileW(
         filename,
         GENERIC_READ | GENERIC_WRITE,
@@ -35,7 +35,7 @@ int main() {
         return 1;
     }
 
-    // Заполняем файл данными: 4 блока по 64 КБ с уникальными маркерами
+    // Заполняем весь файл точками, затем заменяем участок в целевом блоке узнаваемым текстом.
     const DWORD totalFileSize = 4 * allocGranularity; // 256 КБ
     std::string fillData(totalFileSize, '.');
 
@@ -51,7 +51,7 @@ int main() {
         return 1;
     }
 
-    // 3. Создаем объект проекции файла (File Mapping Object)
+    // Объект проекции связывает файл с виртуальной памятью; PAGE_READONLY запрещает запись через отображение.
     HANDLE hMapping = CreateFileMappingW(
         hFile,
         NULL,
@@ -67,8 +67,7 @@ int main() {
         return 1;
     }
 
-    // 4. Смещение для MapViewOfFile ОБЯЗАНО быть строго кратным allocGranularity!
-    // Демонстрируем расчет смещения:
+    // MapViewOfFile принимает старшие и младшие части смещения отдельно; само смещение должно быть выровнено.
     DWORD offsetLow = (DWORD)(targetOffset & 0xFFFFFFFF);
     DWORD offsetHigh = (DWORD)(((ULONGLONG)targetOffset >> 32) & 0xFFFFFFFF);
     SIZE_T viewSize = 1024; // Отображаем окно размером 1024 байта
@@ -77,7 +76,7 @@ int main() {
     std::cout << "  Смещение: " << targetOffset << " байт (кратно " << allocGranularity << ")" << std::endl;
     std::cout << "  Размер проецируемого окна: " << viewSize << " байт" << std::endl;
 
-    // 5. Проецируем срез файла в виртуальную память процесса
+    // Отображаем окно ровно с targetOffset; размер окна выбирает, сколько байтов доступно по адресу pView.
     const char* pView = static_cast<const char*>(MapViewOfFile(
         hMapping,
         FILE_MAP_READ,
@@ -91,16 +90,16 @@ int main() {
     } else {
         std::cout << "  Успешно спроецировано по виртуальному адресу: " << (void*)pView << std::endl;
 
-        // Читаем данные из памяти спроецированного окна
+        // pView указывает на начало выбранного окна, поэтому отсюда читаем длину маркера.
         std::string readChunk(pView, secretMessage.length());
         std::cout << "  Прочитанные данные: \"" << readChunk << "\"" << std::endl;
 
-        // Отмонтируем проекцию
+        // Сначала снимаем представление, иначе область виртуальной памяти остаётся занятой.
         UnmapViewOfFile(pView);
         std::cout << "Окно проекции успешно размонтировано (UnmapViewOfFile)." << std::endl;
     }
 
-    // 6. Закрытие дескрипторов
+    // Закрываем объект проекции и файл после того, как представление уже снято.
     CloseHandle(hMapping);
     CloseHandle(hFile);
 

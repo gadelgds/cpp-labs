@@ -17,6 +17,7 @@
 
 // Дескрипторы и временный файл освобождаются также при ошибках.
 struct Handle {
+    // Деструктор закрывает только действительный дескриптор, в том числе при раннем выходе из функции.
     HANDLE value = INVALID_HANDLE_VALUE;
     ~Handle() { if (value != INVALID_HANDLE_VALUE && value != nullptr) CloseHandle(value); }
     Handle() = default;
@@ -24,12 +25,14 @@ struct Handle {
     Handle& operator=(const Handle&) = delete;
 };
 struct TemporaryFile {
+    // Временный файл удаляется автоматически после закрытия открытых дескрипторов.
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
 // Читаем поля по смещениям, не предполагая выравнивание указателя.
 template<class T> bool ReadField(const BYTE* data, size_t size, size_t offset, T& result) {
+    // Проверка через size - offset защищает и от чтения за концом, и от переполнения offset + sizeof(T).
     if (offset > size || sizeof(T) > size - offset) return false;
     std::memcpy(&result, data + offset, sizeof(T));
     return true;
@@ -57,6 +60,7 @@ const wchar_t* AttributeName(DWORD type) {
 
 // Таблица строится по байтам настоящей записи, полученной от NTFS.
 bool PrintRecord(const BYTE* record, size_t length) {
+    // Запись MFT начинается с сигнатуры FILE; минимальная длина нужна для чтения полей заголовка.
     if (length < 24 || std::memcmp(record, "FILE", 4) != 0) {
         std::wcerr << L"Некорректная сигнатура или длина записи MFT.\n";
         return false;
@@ -79,6 +83,7 @@ bool PrintRecord(const BYTE* record, size_t length) {
     bool hasAttributeList = false;
     bool endMarker = false;
     while (pos < used) {
+        // Каждый атрибут начинается с кода типа и собственной длины; длиной перемещаемся к следующему.
         DWORD type = 0, attrLength = 0;
         if (!ReadField(record, used, pos, type)) break;
         if (type == 0xffffffff) { endMarker = true; break; }
@@ -92,11 +97,13 @@ bool PrintRecord(const BYTE* record, size_t length) {
         if (nonresident > 1 || !ReadField(record, used, pos + 14, id)) return false;
         ULONGLONG dataSize = 0;
         if (nonresident) {
+            // В нерезидентном атрибуте данные лежат вне MFT-записи; размер берётся из заголовка атрибута.
             if (attrLength < 64 || !ReadField(record, pos + attrLength, pos + 48, dataSize)) {
                 std::wcerr << L"Некорректный нерезидентный атрибут.\n";
                 return false;
             }
         } else {
+            // В резидентном атрибуте полезное значение находится внутри самой записи после заголовка.
             DWORD residentSize = 0;
             WORD valueOffset = 0;
             if (!ReadField(record, pos + attrLength, pos + 16, residentSize) ||
@@ -125,6 +132,7 @@ bool PrintRecord(const BYTE* record, size_t length) {
 
 // Записываем указанное количество байтов в один и тот же файл.
 bool WriteSize(HANDLE file, DWORD size) {
+    // Перезаписываем тот же временный файл с начала, чтобы номер записи MFT оставался тем же.
     LARGE_INTEGER zero = {};
     if (!SetFilePointerEx(file, zero, nullptr, FILE_BEGIN)) return false;
     std::vector<char> block(64 * 1024, 'A');
@@ -140,6 +148,7 @@ bool WriteSize(HANDLE file, DWORD size) {
 
 bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
                    const wchar_t* path, DWORD size) {
+    // Запрос FSCTL адресует запись по номеру, полученному для временного файла.
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
     input.FileReferenceNumber.QuadPart = static_cast<LONGLONG>(recordIndex);
     const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
@@ -152,6 +161,7 @@ bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
     }
     if (returned < headerSize) { std::wcerr << L"Ответ NTFS слишком короткий.\n"; return false; }
     auto* output = reinterpret_cast<NTFS_FILE_RECORD_OUTPUT_BUFFER*>(buffer.data());
+    // В старших битах ссылки NTFS хранит sequence number, поэтому для сверки индекса маскируем их.
     constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
     if ((static_cast<ULONGLONG>(output->FileReferenceNumber.QuadPart) & INDEX_MASK) != recordIndex) {
         std::wcerr << L"NTFS вернула другую запись; вывод отменён.\n";
@@ -167,6 +177,7 @@ bool PrintSnapshot(HANDLE volume, DWORD recordSize, ULONGLONG recordIndex,
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+    // Устанавливаем Unicode-режим консоли, чтобы Windows-пути и русские сообщения печатались корректно.
     _setmode(_fileno(stdout), _O_U16TEXT);
     _setmode(_fileno(stderr), _O_U16TEXT);
     if (argc > 2) { std::wcerr << L"Использование: task2.exe [папка_на_NTFS]\n"; return 1; }
@@ -180,6 +191,7 @@ int wmain(int argc, wchar_t* argv[]) {
             std::wcerr << L"Не удалось получить путь к временной папке.\n"; return 1;
         }
     }
+    // Путь задаётся параметром или выбирается во временной папке; объект temp удалит файл при выходе.
     TemporaryFile temp;
     if (!GetTempFileNameW(directory, L"mft", 0, temp.path)) {
         std::wcerr << L"Не удалось создать временный файл: " << GetLastError() << L"\n"; return 1;
@@ -195,6 +207,7 @@ int wmain(int argc, wchar_t* argv[]) {
         !GetVolumeInformationW(root, nullptr, 0, nullptr, nullptr, nullptr, fsName, MAX_PATH)) {
         std::wcerr << L"Не удалось определить файловую систему: " << GetLastError() << L"\n"; return 1;
     }
+    // FSCTL ниже относится к NTFS: на другом формате корректного ответа о записи MFT не будет.
     if (_wcsicmp(fsName, L"NTFS") != 0) {
         std::wcerr << L"Нужен локальный том NTFS; обнаружено: " << fsName << L"\n"; return 1;
     }
@@ -225,6 +238,7 @@ int wmain(int argc, wchar_t* argv[]) {
     constexpr ULONGLONG INDEX_MASK = 0x0000ffffffffffffULL;
     ULONGLONG index = ((static_cast<ULONGLONG>(fileInfo.nFileIndexHigh) << 32) |
                         fileInfo.nFileIndexLow) & INDEX_MASK;
+    // Проверяем один объект до и после изменения: 400 КиБ и 2001 КиБ (больше 2000 КиБ).
     const DWORD sizes[] = {400 * 1024, 2001 * 1024};
     for (DWORD size : sizes) {
         if (!WriteSize(file.value, size)) {
