@@ -1,6 +1,4 @@
-// Лабораторная №3, задание 2, версия В: таблица атрибутов MFT.
-// ВНИМАНИЕ: строки таблицы ниже синтетические. Вызов ReadRealMftRecordExample()
-// оставлен в исходнике для изучения реального алгоритма, но из wmain не выполняется.
+// Синтетические данные: таблица задана вручную; ReadRealMftRecordExample содержит реальные запросы, но не вызывается.
 #include <windows.h>
 #include <winioctl.h>
 #include <io.h>
@@ -75,9 +73,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
     std::wcout << L"+-------------------------+-------+------+------------+---------------+----------------+\n";
 }
 
-// Пример обычного запроса реальной записи NTFS.
-// Функция намеренно не вызывается в wmain этой версии.
-// Для запуска реального запроса понадобятся NTFS и права на открытие тома.
 [[maybe_unused]] bool ReadRealMftRecordExample() {
     wchar_t directory[MAX_PATH] = {};
     DWORD pathLength = GetTempPathW(MAX_PATH, directory);
@@ -90,7 +85,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
         return false;
     }
 
-    // Создаём тестовый файл, чтобы у него был собственный номер записи MFT.
     Handle file;
     file.value = CreateFileW(temp.path, GENERIC_READ | GENERIC_WRITE,
                              FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
@@ -99,7 +93,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
         return false;
     }
 
-    // Находим том NTFS, на котором расположен временный файл.
     wchar_t volumeRoot[MAX_PATH] = {};
     wchar_t volumeName[MAX_PATH] = {};
     wchar_t fileSystem[MAX_PATH] = {};
@@ -124,7 +117,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
         return false;
     }
 
-    // Запрашиваем у NTFS размер сегмента записи MFT.
     NTFS_VOLUME_DATA_BUFFER volumeData = {};
     DWORD returned = 0;
     if (!DeviceIoControl(volume.value, FSCTL_GET_NTFS_VOLUME_DATA,
@@ -134,7 +126,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
         return false;
     }
 
-    // Получаем номер записи для созданного файла.
     BY_HANDLE_FILE_INFORMATION fileInfo = {};
     if (!GetFileInformationByHandle(file.value, &fileInfo)) {
         return false;
@@ -144,7 +135,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
         (((static_cast<ULONGLONG>(fileInfo.nFileIndexHigh) << 32) |
           fileInfo.nFileIndexLow) & INDEX_MASK);
 
-    // Запрашиваем байты записи через FSCTL_GET_NTFS_FILE_RECORD.
     NTFS_FILE_RECORD_INPUT_BUFFER input = {};
     input.FileReferenceNumber.QuadPart = static_cast<LONGLONG>(recordIndex);
     const size_t headerSize = offsetof(NTFS_FILE_RECORD_OUTPUT_BUFFER, FileRecordBuffer);
@@ -173,8 +163,6 @@ void PrintSnapshot(unsigned fileSize, unsigned dataRecordBytes) {
 int wmain() {
     _setmode(_fileno(stdout), _O_U16TEXT);
 
-    // В демоверсии печатаем готовые примеры. Вызов ReadRealMftRecordExample()
-    // здесь намеренно отсутствует, поэтому доступа к тому программа не запрашивает.
     PrintSnapshot(400 * 1024, 80);
     PrintSnapshot(2001 * 1024, 104);
 
