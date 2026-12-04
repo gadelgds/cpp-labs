@@ -1865,49 +1865,68 @@ int main() {
 
     return smallOk &amp;&amp; largeOk ? 0 : 1;
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task3_mft_physical_size.cpp /Fe:task3.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task3_mft_physical_size.cpp -o task3.exe</code></p><p>Создаёт small_file.txt и large_file.txt размером 200 и 2000 байт в рабочей папке. Эти имена перезаписываются при повторном запуске.</p></div></div></section><section class="task-card" id="task4"><div class="task-header"><h2 class="task-title">Задание 4: Синхронное чтение и тики</h2><span class="task-path">task4_sync_blocking_demo.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task4_sync_blocking_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
-#include &lt;conio.h&gt;
-#include &lt;io.h&gt;
-#include &lt;fcntl.h&gt;
-#include &lt;iostream&gt;
-#include &lt;string&gt;
-#include &lt;vector&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task3_mft_physical_size.cpp /Fe:task3.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task3_mft_physical_size.cpp -o task3.exe</code></p><p>Создаёт small_file.txt и large_file.txt размером 200 и 2000 байт в рабочей папке. Эти имена перезаписываются при повторном запуске.</p></div></div></section><section class="task-card" id="task4"><div class="task-header"><h2 class="task-title">Задание 4: Синхронное чтение и тики</h2><span class="task-path">task4_sync_blocking_demo.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task4_sync_blocking_demo.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt; // Win32-функции для файлов, таймера, пауз и системной ошибки.
+#include &lt;conio.h&gt;   // _kbhit и _getch читают нажатия клавиш без Enter.
+#include &lt;io.h&gt;      // _fileno получает номер потока stdout.
+#include &lt;fcntl.h&gt;   // _O_U16TEXT включает Unicode-режим для консольного вывода.
+#include &lt;iostream&gt;  // std::wcout печатает широкие строки.
+#include &lt;string&gt;    // std::wstring хранит путь к файлу.
+#include &lt;vector&gt;    // std::vector создаёт буферы чтения и записи.
 
+// Хранит имя автоматически созданного временного файла.
+// При выходе из wmain деструктор удаляет этот файл.
 struct TemporaryFile {
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
 };
 
-// Тестовый файл создаётся в уникальном временном имени и очищается при выходе.
+// Создаёт тестовый файл размером 256 МиБ.
 bool CreateTestFile(TemporaryFile&amp; temp) {
     wchar_t directory[MAX_PATH] = {};
+    // Узнаём расположение временной папки Windows.
     DWORD length = GetTempPathW(MAX_PATH, directory);
+    // Получаем уникальное имя; GetTempFileNameW создаёт пустой файл с этим именем.
     if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;io3&quot;, 0, temp.path)) return false;
+
+    // CREATE_ALWAYS открывает файл с нулевой длиной, готовый к записи.
     HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_TEMPORARY, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
+
+    // Буфер содержит 1 МиБ символов &#x27;A&#x27;; 256 таких записей дадут 256 МиБ.
     std::vector&lt;char&gt; block(1024 * 1024, &#x27;A&#x27;);
     bool ok = true;
     for (int i = 0; i &lt; 256; ++i) {
         DWORD written = 0;
+        // Проверяем и успех WriteFile, и число фактически записанных байтов.
         if (!WriteFile(file, block.data(), static_cast&lt;DWORD&gt;(block.size()), &amp;written, nullptr) ||
             written != block.size()) { ok = false; break; }
     }
+    // Просим Windows сбросить накопленные данные файла перед чтением.
     if (ok &amp;&amp; !FlushFileBuffers(file)) ok = false;
     CloseHandle(file);
     return ok;
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+    // Настраиваем широкую консоль, чтобы русские сообщения отображались корректно.
     _setmode(_fileno(stdout), _O_U16TEXT);
+
+    // Допускается не больше одного аргумента: пути к файлу для чтения.
     if (argc &gt; 2) {
         std::wcout &lt;&lt; L&quot;Использование: task4.exe [путь к файлу]\n&quot;;
         return 1;
     }
+
+    // Если будет создан тестовый файл, temp удалит его при завершении программы.
     TemporaryFile temp;
     std::wstring filePath;
-    if (argc == 2) filePath = argv[1];
+    if (argc == 2) {
+        // Передан путь пользователя: программа читает этот файл и не удаляет его.
+        filePath = argv[1];
+    }
     else {
+        // Без аргументов программа сама подготавливает файл для эксперимента.
         std::wcout &lt;&lt; L&quot;Создаём временный тестовый файл 256 МБ, подождите...\n&quot; &lt;&lt; std::flush;
         if (!CreateTestFile(temp)) {
             std::wcout &lt;&lt; L&quot;Не удалось создать тестовый файл; проверьте свободное место и права.\n&quot;;
@@ -1916,44 +1935,71 @@ int wmain(int argc, wchar_t* argv[]) {
         filePath = temp.path;
         std::wcout &lt;&lt; L&quot;Тестовый файл: &quot; &lt;&lt; filePath &lt;&lt; L&quot;\n&quot;;
     }
+
+    // R запускает чтение, Q завершает программу. Enter нажимать не требуется.
     std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
     int tick = 0;
     for (;;) {
+        // Счётчик находится в главном потоке программы.
         std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;
-        // В течение полусекунды слушаем клавиатуру, не прекращая цикл тиков.
+
+        // Десять пауз по 50 мс дают примерно полсекунды между тиками.
+        // Между паузами проверяем клавиатуру, не ожидая Enter.
         for (int i = 0; i &lt; 10; ++i) {
             if (_kbhit()) {
                 int key = _getch();
+                // return завершает wmain; после этого temp удалит свой файл.
                 if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
+
                 if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
+                    // OPEN_EXISTING открывает уже подготовленный файл только для чтения.
+                    // FILE_FLAG_OVERLAPPED не указан, поэтому этот файловый дескриптор синхронный.
                     HANDLE file = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
                     if (file == INVALID_HANDLE_VALUE) {
                         std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
                         break;
                     }
+
+                    // Один вызов ReadFile запрашивает не более 8 МиБ.
                     std::vector&lt;char&gt; buffer(8 * 1024 * 1024);
                     DWORD read = 0;
+                    // ULONGLONG позволяет суммировать размер больших файлов.
                     ULONGLONG total = 0;
                     bool ok = true;
+
+                    // Частота нужна, чтобы преобразовать счётчик QPC в миллисекунды.
                     LARGE_INTEGER freq, start, end;
                     QueryPerformanceFrequency(&amp;freq);
                     QueryPerformanceCounter(&amp;start);
                     std::wcout &lt;&lt; L&quot;Читаем файл синхронно; тики этого потока приостановлены.\n&quot;;
+
+                    // Читаем последовательно до конца файла.
+                    // Синхронный ReadFile ждёт завершения текущего чтения;
+                    // пока он ждёт, этот же поток не может печатать новые тики.
                     for (;;) {
                         if (!ReadFile(file, buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;read, nullptr)) {
                             std::wcout &lt;&lt; L&quot;Ошибка чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
                             ok = false;
                             break;
                         }
+                        // Успешное чтение нуля байтов означает конец файла.
                         if (!read) break;
                         total += read;
                     }
+
+                    // Снимаем конечное значение таймера и закрываем файл.
                     QueryPerformanceCounter(&amp;end);
                     CloseHandle(file);
+
+                    // QPC измеряет счётные единицы; деление на freq даёт секунды,
+                    // умножение на 1000 переводит результат в миллисекунды.
                     std::wcout &lt;&lt; (ok ? L&quot;Прочитано &quot; : L&quot;До ошибки прочитано &quot;) &lt;&lt; total
                                &lt;&lt; L&quot; байт за &quot; &lt;&lt; 1000.0 * (end.QuadPart - start.QuadPart) / freq.QuadPart
                                &lt;&lt; L&quot; мс. Длительность зависит от диска и кэша.\n&quot;;
+
+                    // Выходим только из внутреннего цикла проверки клавиш.
+                    // Внешний цикл продолжит печатать тики.
                     break;
                 }
             }
@@ -1969,6 +2015,8 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;string&gt;
 #include &lt;vector&gt;
 
+
+
 struct TemporaryFile {
     wchar_t path[MAX_PATH] = {};
     ~TemporaryFile() { if (path[0]) DeleteFileW(path); }
@@ -1977,33 +2025,50 @@ struct TemporaryFile {
 
 bool CreateTestFile(TemporaryFile&amp; temp) {
     wchar_t directory[MAX_PATH] = {};
+
     DWORD length = GetTempPathW(MAX_PATH, directory);
+
     if (!length || length &gt;= MAX_PATH || !GetTempFileNameW(directory, L&quot;io3&quot;, 0, temp.path)) return false;
+
+
     HANDLE file = CreateFileW(temp.path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_TEMPORARY, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
+
+
     std::vector&lt;char&gt; block(1024 * 1024, &#x27;A&#x27;);
     bool ok = true;
     for (int i = 0; i &lt; 256; ++i) {
         DWORD written = 0;
+
         if (!WriteFile(file, block.data(), static_cast&lt;DWORD&gt;(block.size()), &amp;written, nullptr) ||
             written != block.size()) { ok = false; break; }
     }
+
     if (ok &amp;&amp; !FlushFileBuffers(file)) ok = false;
     CloseHandle(file);
     return ok;
 }
 
 int wmain(int argc, wchar_t* argv[]) {
+
     _setmode(_fileno(stdout), _O_U16TEXT);
+
+
     if (argc &gt; 2) {
         std::wcout &lt;&lt; L&quot;Использование: task4.exe [путь к файлу]\n&quot;;
         return 1;
     }
+
+
     TemporaryFile temp;
     std::wstring filePath;
-    if (argc == 2) filePath = argv[1];
+    if (argc == 2) {
+
+        filePath = argv[1];
+    }
     else {
+
         std::wcout &lt;&lt; L&quot;Создаём временный тестовый файл 256 МБ, подождите...\n&quot; &lt;&lt; std::flush;
         if (!CreateTestFile(temp)) {
             std::wcout &lt;&lt; L&quot;Не удалось создать тестовый файл; проверьте свободное место и права.\n&quot;;
@@ -2012,44 +2077,71 @@ int wmain(int argc, wchar_t* argv[]) {
         filePath = temp.path;
         std::wcout &lt;&lt; L&quot;Тестовый файл: &quot; &lt;&lt; filePath &lt;&lt; L&quot;\n&quot;;
     }
+
+
     std::wcout &lt;&lt; L&quot;Тики идут каждые 0,5 секунды. Нажмите R для чтения, Q для выхода.\n&quot;;
     int tick = 0;
     for (;;) {
+
         std::wcout &lt;&lt; L&quot;Тик &quot; &lt;&lt; ++tick &lt;&lt; L&quot;\n&quot; &lt;&lt; std::flush;
+
+
 
         for (int i = 0; i &lt; 10; ++i) {
             if (_kbhit()) {
                 int key = _getch();
+
                 if (key == &#x27;q&#x27; || key == &#x27;Q&#x27;) return 0;
+
                 if (key == &#x27;r&#x27; || key == &#x27;R&#x27;) {
+
+
                     HANDLE file = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ,
                         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
                     if (file == INVALID_HANDLE_VALUE) {
                         std::wcout &lt;&lt; L&quot;Ошибка открытия: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
                         break;
                     }
+
+
                     std::vector&lt;char&gt; buffer(8 * 1024 * 1024);
                     DWORD read = 0;
+
                     ULONGLONG total = 0;
                     bool ok = true;
+
+
                     LARGE_INTEGER freq, start, end;
                     QueryPerformanceFrequency(&amp;freq);
                     QueryPerformanceCounter(&amp;start);
                     std::wcout &lt;&lt; L&quot;Читаем файл синхронно; тики этого потока приостановлены.\n&quot;;
+
+
+
+
                     for (;;) {
                         if (!ReadFile(file, buffer.data(), static_cast&lt;DWORD&gt;(buffer.size()), &amp;read, nullptr)) {
                             std::wcout &lt;&lt; L&quot;Ошибка чтения: &quot; &lt;&lt; GetLastError() &lt;&lt; L&quot;\n&quot;;
                             ok = false;
                             break;
                         }
+
                         if (!read) break;
                         total += read;
                     }
+
+
                     QueryPerformanceCounter(&amp;end);
                     CloseHandle(file);
+
+
+
                     std::wcout &lt;&lt; (ok ? L&quot;Прочитано &quot; : L&quot;До ошибки прочитано &quot;) &lt;&lt; total
                                &lt;&lt; L&quot; байт за &quot; &lt;&lt; 1000.0 * (end.QuadPart - start.QuadPart) / freq.QuadPart
                                &lt;&lt; L&quot; мс. Длительность зависит от диска и кэша.\n&quot;;
+
+
+
                     break;
                 }
             }
