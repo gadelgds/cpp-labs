@@ -249,17 +249,34 @@ int main() {
         std::cout &lt;&lt; &quot;Ошибка DuplicateHandle: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
         return 1;
     }
+    // Это событие Child подаст после первого чтения; Parent не меняет STUDENT_ID раньше этого сигнала.
+    SECURITY_ATTRIBUTES eventAttributes = {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+    HANDLE childReadReady = CreateEventW(&amp;eventAttributes, TRUE, FALSE, nullptr);
+    if (!childReadReady) {
+        std::cout &lt;&lt; &quot;Ошибка CreateEventW: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(selfForChild);
+        return 1;
+    }
     // Получаем путь именно к Parent.exe и собираем путь к Child.exe в той же папке.
     wchar_t path[32768];
     DWORD n = GetModuleFileNameW(nullptr, path, 32768);
-    if (!n || n &gt;= 32768) { CloseHandle(selfForChild); return 1; }
+    if (!n || n &gt;= 32768) {
+        CloseHandle(childReadReady);
+        CloseHandle(selfForChild);
+        return 1;
+    }
     std::wstring childPath(path);
     size_t slash = childPath.find_last_of(L&quot;\\/&quot;);
-    if (slash == std::wstring::npos) { CloseHandle(selfForChild); return 1; }
+    if (slash == std::wstring::npos) {
+        CloseHandle(childReadReady);
+        CloseHandle(selfForChild);
+        return 1;
+    }
     childPath = childPath.substr(0, slash + 1) + L&quot;Child.exe&quot;;
-    // Кавычки защищают путь с пробелами, а число передаёт потомку унаследованный дескриптор.
+    // Кавычки защищают путь с пробелами; потомку передаются дескрипторы Parent и события готовности.
     std::wstring command = L&quot;\&quot;&quot; + childPath + L&quot;\&quot; &quot; +
-                           std::to_wstring(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild));
+                           std::to_wstring(static_cast&lt;unsigned long long&gt;(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild))) + L&quot; &quot; +
+                           std::to_wstring(static_cast&lt;unsigned long long&gt;(reinterpret_cast&lt;UINT_PTR&gt;(childReadReady)));
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
@@ -270,10 +287,28 @@ int main() {
     CloseHandle(selfForChild);
     if (!ok) {
         std::cout &lt;&lt; &quot;Ошибка CreateProcessW: &quot; &lt;&lt; createError &lt;&lt; std::endl;
+        CloseHandle(childReadReady);
         return 1;
     }
     std::cout &lt;&lt; &quot;Parent: создан Child.exe, PID=&quot; &lt;&lt; pi.dwProcessId &lt;&lt; std::endl;
-    // После запуска меняется только окружение родителя: уже созданный потомок продолжает видеть прежнюю копию.
+    // Событие доказывает, что Child уже прочитал исходное значение из своей копии окружения.
+    HANDLE readyOrExit[] = {childReadReady, pi.hProcess};
+    DWORD childReadyResult = WaitForMultipleObjects(2, readyOrExit, FALSE, INFINITE);
+    DWORD childReadyError = childReadyResult == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;
+    CloseHandle(childReadReady);
+    if (childReadyResult != WAIT_OBJECT_0) {
+        if (childReadyResult == WAIT_OBJECT_0 + 1)
+            std::cout &lt;&lt; &quot;Child завершился, не подтвердив первое чтение.&quot; &lt;&lt; std::endl;
+        else {
+            std::cout &lt;&lt; &quot;Ошибка ожидания первого чтения Child: &quot; &lt;&lt; childReadyError &lt;&lt; std::endl;
+            TerminateProcess(pi.hProcess, 1);
+        }
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return 1;
+    }
+    std::cout &lt;&lt; &quot;Parent: Child сохранил исходное значение STUDENT_ID.&quot; &lt;&lt; std::endl;
+    // Только после первого чтения Child меняем собственную копию окружения Parent.
     bool changed = SetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, L&quot;99999&quot;) != FALSE;
     if (changed) std::cout &lt;&lt; &quot;Parent: STUDENT_ID изменён на 99999, завершаюсь.&quot; &lt;&lt; std::endl;
     else std::cout &lt;&lt; &quot;Ошибка изменения переменной: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
@@ -300,16 +335,33 @@ int main() {
         return 1;
     }
 
+    SECURITY_ATTRIBUTES eventAttributes = {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+    HANDLE childReadReady = CreateEventW(&amp;eventAttributes, TRUE, FALSE, nullptr);
+    if (!childReadReady) {
+        std::cout &lt;&lt; &quot;Ошибка CreateEventW: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(selfForChild);
+        return 1;
+    }
+
     wchar_t path[32768];
     DWORD n = GetModuleFileNameW(nullptr, path, 32768);
-    if (!n || n &gt;= 32768) { CloseHandle(selfForChild); return 1; }
+    if (!n || n &gt;= 32768) {
+        CloseHandle(childReadReady);
+        CloseHandle(selfForChild);
+        return 1;
+    }
     std::wstring childPath(path);
     size_t slash = childPath.find_last_of(L&quot;\\/&quot;);
-    if (slash == std::wstring::npos) { CloseHandle(selfForChild); return 1; }
+    if (slash == std::wstring::npos) {
+        CloseHandle(childReadReady);
+        CloseHandle(selfForChild);
+        return 1;
+    }
     childPath = childPath.substr(0, slash + 1) + L&quot;Child.exe&quot;;
 
     std::wstring command = L&quot;\&quot;&quot; + childPath + L&quot;\&quot; &quot; +
-                           std::to_wstring(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild));
+                           std::to_wstring(static_cast&lt;unsigned long long&gt;(reinterpret_cast&lt;UINT_PTR&gt;(selfForChild))) + L&quot; &quot; +
+                           std::to_wstring(static_cast&lt;unsigned long long&gt;(reinterpret_cast&lt;UINT_PTR&gt;(childReadReady)));
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
@@ -320,9 +372,27 @@ int main() {
     CloseHandle(selfForChild);
     if (!ok) {
         std::cout &lt;&lt; &quot;Ошибка CreateProcessW: &quot; &lt;&lt; createError &lt;&lt; std::endl;
+        CloseHandle(childReadReady);
         return 1;
     }
     std::cout &lt;&lt; &quot;Parent: создан Child.exe, PID=&quot; &lt;&lt; pi.dwProcessId &lt;&lt; std::endl;
+
+    HANDLE readyOrExit[] = {childReadReady, pi.hProcess};
+    DWORD childReadyResult = WaitForMultipleObjects(2, readyOrExit, FALSE, INFINITE);
+    DWORD childReadyError = childReadyResult == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;
+    CloseHandle(childReadReady);
+    if (childReadyResult != WAIT_OBJECT_0) {
+        if (childReadyResult == WAIT_OBJECT_0 + 1)
+            std::cout &lt;&lt; &quot;Child завершился, не подтвердив первое чтение.&quot; &lt;&lt; std::endl;
+        else {
+            std::cout &lt;&lt; &quot;Ошибка ожидания первого чтения Child: &quot; &lt;&lt; childReadyError &lt;&lt; std::endl;
+            TerminateProcess(pi.hProcess, 1);
+        }
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return 1;
+    }
+    std::cout &lt;&lt; &quot;Parent: Child сохранил исходное значение STUDENT_ID.&quot; &lt;&lt; std::endl;
 
     bool changed = SetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, L&quot;99999&quot;) != FALSE;
     if (changed) std::cout &lt;&lt; &quot;Parent: STUDENT_ID изменён на 99999, завершаюсь.&quot; &lt;&lt; std::endl;
@@ -331,44 +401,88 @@ int main() {
     CloseHandle(pi.hProcess);
     return changed ? 0 : 1;
 }
-</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task2_parent.cpp /Fe:Parent.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task2_parent.cpp -o Parent.exe</code></p><p><strong>В Visual Studio 2022:</strong> откройте решение, назначьте <code>L06_2_Parent</code> запускаемым проектом и нажмите Ctrl+F5. Child.exe соберётся автоматически в ту же папку.</p><p>При ручной сборке командами выше соберите оба файла в одну папку, затем запустите Parent.exe.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Дочерний процесс</h2><span class="task-path">task2_child.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_child.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
+</code></pre></div><div class="run-box"><strong class="run-title">Как собрать и запустить</strong><p>MSVC: <code>cl /EHsc /utf-8 task2_parent.cpp /Fe:Parent.exe</code></p><p>MinGW-w64: <code>g++ -std=c++17 task2_parent.cpp -o Parent.exe</code></p><p><strong>В Visual Studio 2022:</strong> откройте решение, назначьте <code>L06_2_Parent</code> запускаемым проектом и нажмите Ctrl+F5. Child.exe соберётся автоматически в ту же папку.</p><p>Ожидаемый фрагмент вывода:</p><pre>Parent: Child сохранил исходное значение STUDENT_ID.
+Parent: STUDENT_ID изменён на 99999, завершаюсь.
+Child: STUDENT_ID до изменения в Parent    = 19045
+Child: STUDENT_ID после завершения Parent = 19045</pre><p>При ручной сборке командами выше соберите оба файла в одну папку, затем запустите Parent.exe.</p></div></div></section><section class="task-card" id="task3"><div class="task-header"><h2 class="task-title">Задание 3: Дочерний процесс</h2><span class="task-path">task2_child.cpp</span></div><div class="task-body"><div class="code-toggle"><button class="toggle-btn active" type="button" data-show="with" aria-pressed="true">С комментариями</button><button class="toggle-btn" type="button" data-show="clean" aria-pressed="false">Без комментариев</button></div><div class="code-container"><div class="code-top-bar"><span>task2_child.cpp</span><button class="copy-btn" type="button">Скопировать</button></div><pre class="code-with"><code>#include &lt;windows.h&gt;
 #include &lt;iostream&gt;
 #include &lt;string&gt;
 
+// Считывает STUDENT_ID из окружения этого процесса и готовит строку UTF-8 для консоли.
+bool ReadStudentId(std::string&amp; result) {
+    wchar_t buffer[256] = {};
+    DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
+    if (len == 0 || len &gt;= 256) return false;
+
+    char valueUtf8[1024] = {};
+    if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8,
+                             sizeof(valueUtf8), nullptr, nullptr)) {
+        return false;
+    }
+    result = valueUtf8;
+    return true;
+}
+
 int wmain(int argc, wchar_t* argv[]) {
     system(&quot;chcp 65001 &gt; nul&quot;);
-    // Родитель передаёт ровно один аргумент — числовое представление унаследованного HANDLE.
-    if (argc != 2) {
+    // Parent передаёт два дескриптора: свой процесс и событие, которым Child подтвердит первое чтение.
+    if (argc != 3) {
         std::cout &lt;&lt; &quot;Запустите Child.exe через Parent.exe.&quot; &lt;&lt; std::endl;
         return 1;
     }
-    // Сначала проверяем преобразование аргумента, чтобы не передать некорректное значение ожиданию Windows.
-    wchar_t* end = nullptr;
-    unsigned long long number = wcstoull(argv[1], &amp;end, 10);
-    if (!end || *end || !number || static_cast&lt;UINT_PTR&gt;(number) != number) return 1;
-    // UINT_PTR гарантированно вмещает адресный размер текущей сборки, после чего значение становится HANDLE.
-    HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(number));
+    // Проверяем первое число и преобразуем его в настоящий HANDLE процесса Parent.
+    wchar_t* parentEnd = nullptr;
+    unsigned long long parentNumber = wcstoull(argv[1], &amp;parentEnd, 10);
+    if (!parentEnd || *parentEnd || !parentNumber ||
+        static_cast&lt;UINT_PTR&gt;(parentNumber) != parentNumber) return 1;
+    HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(parentNumber));
+
+    // Второй аргумент — унаследованный HANDLE события готовности.
+    wchar_t* eventEnd = nullptr;
+    unsigned long long eventNumber = wcstoull(argv[2], &amp;eventEnd, 10);
+    if (!eventEnd || *eventEnd || !eventNumber ||
+        static_cast&lt;UINT_PTR&gt;(eventNumber) != eventNumber) {
+        CloseHandle(parent);
+        return 1;
+    }
+    HANDLE readReady = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(eventNumber));
+
+    // Читаем и сохраняем копию окружения Child до того, как Parent получит разрешение менять своё значение.
+    std::string valueBefore;
+    if (!ReadStudentId(valueBefore)) {
+        std::cout &lt;&lt; &quot;Не удалось прочитать STUDENT_ID до изменения в Parent.&quot; &lt;&lt; std::endl;
+        CloseHandle(parent);
+        CloseHandle(readReady);
+        return 1;
+    }
+
+    // Сигнал сообщит Parent, что первое значение уже считано; после этого Parent может изменить своё окружение.
+    if (!SetEvent(readReady)) {
+        std::cout &lt;&lt; &quot;Ошибка SetEvent: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(parent);
+        CloseHandle(readReady);
+        return 1;
+    }
+    CloseHandle(readReady);
+
+    // Теперь ожидаем полного завершения Parent, а затем проверим окружение Child повторно.
     DWORD waitResult = WaitForSingleObject(parent, INFINITE);
     CloseHandle(parent);
     if (waitResult != WAIT_OBJECT_0) {
         std::cout &lt;&lt; &quot;Не удалось дождаться родителя.&quot; &lt;&lt; std::endl;
         return 1;
     }
-    // Читаем переменную только после выхода родителя: так вывод показывает неизменённую копию окружения потомка.
-    wchar_t buffer[256] = {};
-    DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
-    if (len == 0 || len &gt;= 256) {
-        std::cout &lt;&lt; &quot;Переменная отсутствует или слишком длинная.&quot; &lt;&lt; std::endl;
+    // Повторно читаем ту же переменную после завершения Parent — это вторая точка сравнения.
+    std::string valueAfter;
+    if (!ReadStudentId(valueAfter)) {
+        std::cout &lt;&lt; &quot;Не удалось повторно прочитать STUDENT_ID.&quot; &lt;&lt; std::endl;
         return 1;
     }
-    // Преобразуем Unicode-строку в UTF-8 перед выводом через узкий std::cout.
-    char valueUtf8[1024] = {};
-    if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8, sizeof(valueUtf8), nullptr, nullptr)) {
-        std::cout &lt;&lt; &quot;Ошибка преобразования значения.&quot; &lt;&lt; std::endl;
-        return 1;
-    }
-    std::cout &lt;&lt; &quot;Child: после завершения родителя STUDENT_ID=&quot; &lt;&lt; valueUtf8 &lt;&lt; std::endl;
-    std::cout &lt;&lt; &quot;Потомок продолжает работу со своей копией окружения.&quot; &lt;&lt; std::endl;
+
+    // Печатаем обе сохранённые величины рядом, чтобы явно показать, что значение Child не изменилось.
+    std::cout &lt;&lt; &quot;Child: STUDENT_ID до изменения в Parent    = &quot; &lt;&lt; valueBefore &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Child: STUDENT_ID после завершения Parent = &quot; &lt;&lt; valueAfter &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Parent менял своё значение на 99999; окружение Child осталось отдельной копией.&quot; &lt;&lt; std::endl;
     system(&quot;pause&quot;);
     return 0;
 }
@@ -376,19 +490,64 @@ int wmain(int argc, wchar_t* argv[]) {
 #include &lt;iostream&gt;
 #include &lt;string&gt;
 
+
+bool ReadStudentId(std::string&amp; result) {
+    wchar_t buffer[256] = {};
+    DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
+    if (len == 0 || len &gt;= 256) return false;
+
+    char valueUtf8[1024] = {};
+    if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8,
+                             sizeof(valueUtf8), nullptr, nullptr)) {
+        return false;
+    }
+    result = valueUtf8;
+    return true;
+}
+
 int wmain(int argc, wchar_t* argv[]) {
     system(&quot;chcp 65001 &gt; nul&quot;);
 
-    if (argc != 2) {
+    if (argc != 3) {
         std::cout &lt;&lt; &quot;Запустите Child.exe через Parent.exe.&quot; &lt;&lt; std::endl;
         return 1;
     }
 
-    wchar_t* end = nullptr;
-    unsigned long long number = wcstoull(argv[1], &amp;end, 10);
-    if (!end || *end || !number || static_cast&lt;UINT_PTR&gt;(number) != number) return 1;
+    wchar_t* parentEnd = nullptr;
+    unsigned long long parentNumber = wcstoull(argv[1], &amp;parentEnd, 10);
+    if (!parentEnd || *parentEnd || !parentNumber ||
+        static_cast&lt;UINT_PTR&gt;(parentNumber) != parentNumber) return 1;
+    HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(parentNumber));
 
-    HANDLE parent = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(number));
+
+    wchar_t* eventEnd = nullptr;
+    unsigned long long eventNumber = wcstoull(argv[2], &amp;eventEnd, 10);
+    if (!eventEnd || *eventEnd || !eventNumber ||
+        static_cast&lt;UINT_PTR&gt;(eventNumber) != eventNumber) {
+        CloseHandle(parent);
+        return 1;
+    }
+    HANDLE readReady = reinterpret_cast&lt;HANDLE&gt;(static_cast&lt;UINT_PTR&gt;(eventNumber));
+
+
+    std::string valueBefore;
+    if (!ReadStudentId(valueBefore)) {
+        std::cout &lt;&lt; &quot;Не удалось прочитать STUDENT_ID до изменения в Parent.&quot; &lt;&lt; std::endl;
+        CloseHandle(parent);
+        CloseHandle(readReady);
+        return 1;
+    }
+
+
+    if (!SetEvent(readReady)) {
+        std::cout &lt;&lt; &quot;Ошибка SetEvent: &quot; &lt;&lt; GetLastError() &lt;&lt; std::endl;
+        CloseHandle(parent);
+        CloseHandle(readReady);
+        return 1;
+    }
+    CloseHandle(readReady);
+
+
     DWORD waitResult = WaitForSingleObject(parent, INFINITE);
     CloseHandle(parent);
     if (waitResult != WAIT_OBJECT_0) {
@@ -396,20 +555,16 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    wchar_t buffer[256] = {};
-    DWORD len = GetEnvironmentVariableW(L&quot;STUDENT_ID&quot;, buffer, 256);
-    if (len == 0 || len &gt;= 256) {
-        std::cout &lt;&lt; &quot;Переменная отсутствует или слишком длинная.&quot; &lt;&lt; std::endl;
+    std::string valueAfter;
+    if (!ReadStudentId(valueAfter)) {
+        std::cout &lt;&lt; &quot;Не удалось повторно прочитать STUDENT_ID.&quot; &lt;&lt; std::endl;
         return 1;
     }
 
-    char valueUtf8[1024] = {};
-    if (!WideCharToMultiByte(CP_UTF8, 0, buffer, -1, valueUtf8, sizeof(valueUtf8), nullptr, nullptr)) {
-        std::cout &lt;&lt; &quot;Ошибка преобразования значения.&quot; &lt;&lt; std::endl;
-        return 1;
-    }
-    std::cout &lt;&lt; &quot;Child: после завершения родителя STUDENT_ID=&quot; &lt;&lt; valueUtf8 &lt;&lt; std::endl;
-    std::cout &lt;&lt; &quot;Потомок продолжает работу со своей копией окружения.&quot; &lt;&lt; std::endl;
+
+    std::cout &lt;&lt; &quot;Child: STUDENT_ID до изменения в Parent    = &quot; &lt;&lt; valueBefore &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Child: STUDENT_ID после завершения Parent = &quot; &lt;&lt; valueAfter &lt;&lt; std::endl;
+    std::cout &lt;&lt; &quot;Parent менял своё значение на 99999; окружение Child осталось отдельной копией.&quot; &lt;&lt; std::endl;
     system(&quot;pause&quot;);
     return 0;
 }
